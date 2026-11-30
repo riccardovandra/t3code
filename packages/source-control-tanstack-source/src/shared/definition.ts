@@ -17,7 +17,7 @@ import { icon } from "./icon.ts";
 
 export const TANSTACK_SOURCE_HOST = "source.tanstack.com";
 
-/** Every web page and clone URL names the owner with a leading `@`, as `/@TanStack/router`. */
+/** Web pages name the owner with a leading `@`, as `/@TanStack/router`; clone URLs may omit it. */
 const CHANGE_REQUEST_PATH = /^\/(?:@|%40)?([^/@%]+\/[^/]+)\/pull\/(\d+)(?:\/|$)/u;
 const ISSUE_PATH = /^\/(?:@|%40)?([^/@%]+\/[^/]+)\/issues\/(\d+)(?:\/|$)/u;
 const COMMIT_PATH = /^\/(?:@|%40)?([^/@%]+\/[^/]+)\/commit\/([0-9a-f]+)\/?$/iu;
@@ -35,6 +35,20 @@ function parseChangeRequestUrl(url: URL) {
   return link === null
     ? null
     : { ...link, repositoryUrl: `${url.origin}/@${CHANGE_REQUEST_PATH.exec(url.pathname)![1]}` };
+}
+
+/**
+ * `owner/name` as the API names it. The web spells it `@owner/name`, and a client without this
+ * definition percent-encodes that as `%40owner/name`.
+ */
+export const withoutOwnerMark = (repository: string) => repository.replace(/^(?:@|%40)/iu, "");
+
+/** Links stored with the web's spelling compare equal to the project's own key. */
+function canonicalRepositoryKey(key: string): string | null {
+  const slash = key.indexOf("/");
+  return slash > 0 && isTanStackSourceHost(key.slice(0, slash))
+    ? `${TANSTACK_SOURCE_HOST}/${withoutOwnerMark(key.slice(slash + 1))}`
+    : null;
 }
 
 /** Keys drop the owner's `@`, so a project's repository is `owner/name` as the API names it. */
@@ -80,23 +94,25 @@ export const definition = defineSourceControl({
       ? null
       : webUrl
         ? changeRequestUrlBelow(webUrl, `pull/${number}`)
-        : `https://${host}/@${repository.replace(/^@/u, "")}/pull/${number}`,
+        : `https://${host}/@${withoutOwnerMark(repository)}/pull/${number}`,
   parseChangeRequestUrl,
   commitUrl: (input) =>
     buildCommitUrl(
       input.webUrl
         ? input
-        : { ...input, webUrl: `https://${input.host}/@${input.repository.replace(/^@/u, "")}` },
+        : { ...input, webUrl: `https://${input.host}/@${withoutOwnerMark(input.repository)}` },
       "commit",
     ),
   parseIssueUrl: (url) =>
     isTanStackSourceHost(url.hostname) ? parseIssuePath(url, ISSUE_PATH) : null,
   parseCommitUrl: (url) =>
     isTanStackSourceHost(url.hostname) ? parseCommitPath(url, COMMIT_PATH) : null,
-  repositoryUrlFromPage: (url) =>
-    isTanStackSourceHost(url.hostname)
-      ? repositoryUrlFromPagePath(url, REPOSITORY_PAGE_PATH)
-      : null,
+  repositoryUrlFromPage: (url) => {
+    if (!isTanStackSourceHost(url.hostname)) return null;
+    const page = new URL(url);
+    page.pathname = page.pathname.replace(/^\/%40/iu, "/@");
+    return repositoryUrlFromPagePath(page, REPOSITORY_PAGE_PATH);
+  },
   changeRequestUrlFromReferenceAutolink: () => null,
   changeRequestActions: new Set([
     "merge",
@@ -112,7 +128,7 @@ export const definition = defineSourceControl({
   checkoutCommand: ({ number }) => `src pr checkout ${number}`,
   changeRequestCloseCommand: /\bsrc\s+pr\s+(?:merge|close)\b/u,
   changeRequestCreateCommand: /\bsrc\s+pr\s+(?:create|new)\b/u,
-  authorProfileUrl: (login) =>
+  authorProfileUrl: ({ login }) =>
     login.endsWith("[bot]")
       ? null
       : `https://${TANSTACK_SOURCE_HOST}/@${encodeURIComponent(login)}`,
@@ -122,6 +138,7 @@ export const definition = defineSourceControl({
   checkoutChangeRequestHost: () => null,
   changeRequestHeadRef: (number) => `refs/pull/${number}/head`,
   repositoryKeyFromRemote,
+  canonicalRepositoryKey,
   recognizeRemote: ({ hostname }) =>
     isTanStackSourceHost(hostname)
       ? { kind: KIND, name: "TanStack Source", baseUrl: `https://${TANSTACK_SOURCE_HOST}` }

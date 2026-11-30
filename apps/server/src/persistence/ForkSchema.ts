@@ -1,14 +1,8 @@
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
-/**
- * Tables owned by this fork live outside upstream's numbered migrations.
- *
- * The migrator skips every id up to the highest recorded one, so a fork
- * migration either takes an id upstream later uses or, numbered past upstream,
- * makes every later upstream migration skip. Idempotent DDL after upstream's
- * migrations avoids both.
- */
+// Fork tables stay out of numbered migrations: the migrator skips ids up to the highest recorded
+// one, so a fork id would collide with or hide upstream's. Idempotent DDL runs after them instead.
 
 /** Migration-history rows earlier fork builds recorded under upstream's ids. */
 const FORK_RECORDED_MIGRATIONS = [[65, "DocComments"]] as const;
@@ -21,12 +15,29 @@ export const releaseForkMigrationIds = Effect.fn("releaseForkMigrationIds")(func
   `;
   if (tables.length === 0) return;
   for (const [id, name] of FORK_RECORDED_MIGRATIONS) {
+    // Read first: a current database must pass a recheck that takes no write lock.
+    const recorded = yield* sql`
+      SELECT 1 FROM effect_sql_migrations WHERE migration_id = ${id} AND name = ${name}
+    `;
+    if (recorded.length === 0) continue;
     yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = ${id} AND name = ${name}`;
   }
 });
 
+const FORK_SCHEMA_OBJECTS = [
+  "doc_comments",
+  "idx_doc_comments_project_doc_created",
+  "idx_doc_comments_parent",
+  "doc_agent_threads",
+  "docs_cloud_imports",
+] as const;
+
 export const ensureForkSchema = Effect.fn("ensureForkSchema")(function* () {
   const sql = yield* SqlClient.SqlClient;
+  const existing = yield* sql<{ readonly name: string }>`
+    SELECT name FROM sqlite_master WHERE name IN ${sql.in(FORK_SCHEMA_OBJECTS)}
+  `;
+  if (existing.length === FORK_SCHEMA_OBJECTS.length) return;
 
   // Replies share the table with a parent_id so a thread is one indexed lookup;
   // quote/prefix/suffix only carry meaning on root comments.

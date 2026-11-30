@@ -10,7 +10,12 @@ import {
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { mcpServerEnabledPatch, skillsDisabledPatch } from "./agentTools.ts";
+import {
+  applyThreadToolOverrides,
+  mcpServerEnabledPatch,
+  skillsDisabledPatch,
+  withThreadToolOverride,
+} from "./agentTools.ts";
 import { resolveProjectSettings } from "./projectSettings.ts";
 import { applyServerSettingsPatch } from "./serverSettings.ts";
 
@@ -130,6 +135,50 @@ describe("server switch names", () => {
   });
 });
 
+describe("thread tool overrides", () => {
+  const effective = {
+    disabledSkills: ["Playwright"],
+    mcpServers: { linear: { ...linear, enabled: false }, supabase },
+  };
+
+  it("lets a thread switch servers and skills either way, skipping servers settings lack", () => {
+    expect(
+      applyThreadToolOverrides(effective, {
+        mcpServers: { linear: true, supabase: false, missing: true },
+        skills: { playwright: true, "grill-me": false },
+      }),
+    ).toEqual({
+      disabledSkills: ["grill-me"],
+      mcpServers: { linear, supabase: { ...supabase, enabled: false } },
+    });
+  });
+
+  it("drops a switch that matches settings, so the thread follows settings again", () => {
+    expect(
+      withThreadToolOverride(
+        { skills: { "grill-me": false } },
+        "mcpServers",
+        "linear",
+        true,
+        false,
+      ),
+    ).toEqual({ skills: { "grill-me": false }, mcpServers: { linear: true } });
+    expect(
+      withThreadToolOverride(
+        { mcpServers: { linear: true } },
+        "mcpServers",
+        "linear",
+        false,
+        false,
+      ),
+    ).toEqual({});
+    // Skill names ignore case, as the sessions read them.
+    expect(
+      withThreadToolOverride({ skills: { Playwright: false } }, "skills", "playwright", true, true),
+    ).toEqual({});
+  });
+});
+
 describe("mcpServers patches", () => {
   it("replaces one server at a time and removes it with null", () => {
     const current = { ...DEFAULT_SERVER_SETTINGS, mcpServers: { linear, supabase } };
@@ -146,7 +195,7 @@ describe("mcpServers patches", () => {
     expect(next.mcpServers).toEqual({ supabase: switched });
   });
 
-  it("needs provider management to add a server, not to switch one for a project", () => {
+  it("needs provider management to define a server, not to switch one for a project", () => {
     expect(requiredScopesForServerSettingsPatch({ mcpServers: { linear } })).toEqual([
       AuthProvidersManageScope,
     ]);
