@@ -101,6 +101,7 @@ export function RightPanelSurfaceContent(props: {
           composerDraftTarget={props.composerDraftTarget}
           projectId={props.pullRequest.projectId}
           workspaceRoot={props.files.workspaceRoot || undefined}
+          visible={visible}
         />
       );
     case "preview":
