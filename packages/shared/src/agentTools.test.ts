@@ -12,7 +12,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyThreadToolOverrides,
-  mcpServerEnabledPatch,
   skillsDisabledPatch,
   withThreadToolOverride,
 } from "./agentTools.ts";
@@ -123,15 +122,6 @@ describe("skill switch names", () => {
       skillsDisabledPatch(settings, projectId, ["__proto__"], true),
     );
     expect(resolveProjectSettings(next, projectId).settings.disabledSkills).toEqual(["__proto__"]);
-  });
-});
-
-describe("server switch names", () => {
-  it("refuses a server the settings only inherit from Object", () => {
-    expect(
-      mcpServerEnabledPatch(DEFAULT_SERVER_SETTINGS, projectId, "constructor", false),
-    ).toBeNull();
-    expect(mcpServerEnabledPatch(DEFAULT_SERVER_SETTINGS, null, "constructor", false)).toBeNull();
   });
 });
 

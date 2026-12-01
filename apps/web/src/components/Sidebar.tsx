@@ -68,14 +68,7 @@ import {
   type OlderSettledScope,
 } from "@t3tools/client-runtime/state/threads";
 
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  FolderIcon,
-  FolderPlusIcon,
-  PlusIcon,
-  SettingsIcon,
-} from "lucide-react";
+import { ChevronDownIcon, FolderIcon, FolderPlusIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -138,13 +131,7 @@ import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerSettleAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
-import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
-import {
-  groupProjectScopeItems,
-  nextProjectScopeKeysForFolder,
-  resolveProjectFolder,
-  type ProjectFolderSettingsLookup,
-} from "../projectFolders";
+import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useNowMinute } from "../hooks/useNowMinute";
@@ -886,14 +873,6 @@ function useSidebarLookups() {
       label: project.displayName,
     })),
   ];
-  const folderSettings: ProjectFolderSettingsLookup = (environmentId) =>
-    serverConfigs.get(environmentId)?.settings;
-  const folderByProjectKey = new Map(
-    projectGroups.flatMap((group) => {
-      const folder = resolveProjectFolder(group.memberProjects, folderSettings);
-      return folder ? [[group.projectKey, folder] as const] : [];
-    }),
-  );
   return {
     projects,
     serverConfigs,
@@ -904,7 +883,6 @@ function useSidebarLookups() {
     projectDisplayNameByKey,
     projectGroupByScopeKey,
     projectScopeItems,
-    folderByProjectKey,
   };
 }
 
@@ -979,7 +957,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectDisplayNameByKey,
     projectGroupByScopeKey,
     projectScopeItems: lookupProjectScopeItems,
-    folderByProjectKey,
   } = useSidebarLookups();
   const delegatedUnderParent = useDelegatedUnderParent();
   const router = useRouter();
@@ -1242,61 +1219,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? null
       : (projectScopeItems.find((item) => item.value === (projectScopeKeys[0] ?? "all")) ??
         projectScopeItems.find((item) => item.value === "all")!);
-  const collapsedProjectFolders = useClientSettings(
-    (settings) => settings.sidebarCollapsedProjectFolders,
-  );
-  const projectScopeEntries = groupProjectScopeItems({
-    items: projectScopeItems.filter(
-      (item) => item.value !== "all" && item.value !== ADD_PROJECT_SCOPE_ITEM_VALUE,
-    ),
-    folderByProjectKey,
-    collapsedFolders: new Set(collapsedProjectFolders),
+  const filteredProjectScopeItems = filterSidebarProjectScopeItems({
+    items: projectScopeItems,
+    query: projectScopeMenuState.query,
+    matches: (item, query) =>
+      projectScopeFilter.contains(item, query, (candidate) => candidate.label),
   });
-  const projectFolderByScopeValue = new Map(
-    projectScopeEntries.flatMap((entry) =>
-      entry.kind === "folder" ? [[entry.value, entry] as const] : [],
-    ),
-  );
-  const projectFolderScopeItems = [...projectFolderByScopeValue.values()].map((folder) => ({
-    value: folder.value,
-    label: folder.label,
-  }));
-  const pickerProjectScopeItems = [...projectScopeItems, ...projectFolderScopeItems];
-  // Searching lists matching projects flat, including ones in collapsed folders.
-  const filteredProjectScopeItems =
-    projectScopeMenuState.query.trim().length > 0
-      ? filterSidebarProjectScopeItems({
-          items: projectScopeItems,
-          query: projectScopeMenuState.query,
-          matches: (item, query) =>
-            projectScopeFilter.contains(item, query, (candidate) => candidate.label),
-        })
-      : [
-          ...projectScopeItems.filter(
-            (item) => item.value === ADD_PROJECT_SCOPE_ITEM_VALUE || item.value === "all",
-          ),
-          ...projectScopeEntries.map((entry) =>
-            entry.kind === "folder" ? { value: entry.value, label: entry.label } : entry.item,
-          ),
-        ];
-  const toggleProjectFolderCollapsed = (folderKey: string) =>
-    void updateClientSettings({
-      sidebarCollapsedProjectFolders: collapsedProjectFolders.includes(folderKey)
-        ? collapsedProjectFolders.filter((key) => key !== folderKey)
-        : [...collapsedProjectFolders, folderKey],
-    });
-  const selectProjectFolder = (folderValue: string, toggle: boolean) => {
-    const folder = projectFolderByScopeValue.get(folderValue);
-    if (!folder) return false;
-    setProjectScopeKeys(
-      nextProjectScopeKeysForFolder({
-        current: projectScopeKeys,
-        folderProjectKeys: folder.projectKeys,
-        toggle,
-      }),
-    );
-    return true;
-  };
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
@@ -3217,7 +3145,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               hasProjects={projectGroups.length > 0}
               projectScope={
                 <Combobox
-                  items={pickerProjectScopeItems}
+                  items={projectScopeItems}
                   filteredItems={filteredProjectScopeItems}
                   autoHighlight
                   itemToStringLabel={(item) => item.label}
@@ -3241,10 +3169,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
                       dispatchProjectScopeMenu({ type: "open-changed", open: false });
                       openAddProjectCommandPalette();
-                    } else if (projectFolderByScopeValue.has(item.value)) {
-                      const toggle = isProjectScopeToggleEvent(eventDetails.event);
-                      if (toggle) eventDetails.cancel();
-                      selectProjectFolder(item.value, toggle);
                     } else if (item.value === "all") {
                       setProjectScopeKeys([]);
                     } else if (isProjectScopeToggleEvent(eventDetails.event)) {
@@ -3348,10 +3272,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         }
                         if (event.ctrlKey || event.altKey || event.metaKey) return;
                         if (event.shiftKey && event.key === "Enter") {
-                          if (scopeKey && selectProjectFolder(scopeKey, true)) {
-                            event.preventDefault();
-                            return;
-                          }
                           if (!project) return;
                           event.preventDefault();
                           toggleProjectScopeKey(project.projectKey);
@@ -3384,53 +3304,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               <span className="min-w-0 truncate text-sm">{item.label}</span>
                               {/* Keeps "Add project" as tall as the project rows. */}
                               <span className="ml-auto size-7 shrink-0 sm:size-6" />
-                            </ComboboxItem>
-                          );
-                        }
-                        const folder = projectFolderByScopeValue.get(item.value);
-                        if (folder) {
-                          const selectedCount = folder.projectKeys.filter((key) =>
-                            projectScopeKeys.includes(key),
-                          ).length;
-                          return (
-                            <ComboboxItem
-                              key={item.value}
-                              hideIndicator
-                              value={item}
-                              aria-selected={selectedCount === folder.projectKeys.length}
-                              data-selected={undefined}
-                              className="mt-1 first:mt-0"
-                            >
-                              <span data-project-scope-toggle className="-m-1 flex shrink-0 p-1">
-                                <CheckboxMark
-                                  checked={selectedCount === folder.projectKeys.length}
-                                />
-                              </span>
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                aria-label={`${folder.collapsed ? "Expand" : "Collapse"} ${folder.label}`}
-                                className="-m-1 flex shrink-0 p-1 text-muted-foreground"
-                                onPointerDown={(event) => event.stopPropagation()}
-                                onMouseDown={(event) => event.preventDefault()}
-                                onClick={(event) => {
-                                  event.preventDefault();
-                                  event.stopPropagation();
-                                  toggleProjectFolderCollapsed(folder.folderKey);
-                                }}
-                              >
-                                {folder.collapsed ? (
-                                  <ChevronRightIcon className="size-3.5" />
-                                ) : (
-                                  <ChevronDownIcon className="size-3.5" />
-                                )}
-                              </button>
-                              <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
-                                {folder.label}
-                              </span>
-                              <span className="text-xs text-muted-foreground tabular-nums">
-                                {folder.projectKeys.length}
-                              </span>
                             </ComboboxItem>
                           );
                         }

@@ -1,6 +1,5 @@
 import {
   InstalledSkillName,
-  McpServerName,
   OrchestratorMcpFailure,
   ProjectId,
   SkillInstallInput,
@@ -37,22 +36,12 @@ const shared = {
 /** Omit for the environment; a project id scopes the read or change to that project. */
 const Scope = { projectId: Schema.optional(ProjectId) };
 
-const ToolsState = Schema.Struct({
-  disabledSkills: Schema.Array(Schema.String),
-  mcpServers: Schema.Array(
-    Schema.Struct({
-      name: Schema.String,
-      enabled: Schema.Boolean,
-      /** The command line or URL; secret values are never returned. */
-      summary: Schema.String,
-    }),
-  ),
-});
+const ToolsState = Schema.Struct({ disabledSkills: Schema.Array(Schema.String) });
 
 const ToolsReadTool = Tool.make("t3_tools_read", {
   ...shared,
   description:
-    "Read Settings → Tools for this environment or one project: the skills switched off and the MCP servers T3 gives every agent session. Changes apply to new agent sessions. Servers in Settings → MCP Servers are listed with mcp_servers_list instead.",
+    "Read the skills switched off for this environment or one project. MCP servers are listed with mcp_servers_list (Settings → MCP Servers) and t3_mcp_servers_read (settings.json).",
   parameters: Schema.Struct(Scope),
   success: ToolsState,
 })
@@ -62,14 +51,11 @@ const ToolsReadTool = Tool.make("t3_tools_read", {
 const ToolsUpdateTool = Tool.make("t3_tools_update", {
   ...shared,
   description:
-    "Turn skills or Settings → Tools MCP servers on or off for this environment or one project. Skills are named as agents invoke them. Requires a live full-access/default calling thread. Applies to new agent sessions. Servers in Settings → MCP Servers are switched with mcp_server_set_enabled instead.",
+    "Turn skills on or off for this environment or one project. Skills are named as agents invoke them. Requires a live full-access/default calling thread. Applies to new agent sessions. MCP servers are switched with mcp_server_set_enabled (Settings → MCP Servers) or t3_mcp_server_update (settings.json).",
   parameters: Schema.Struct({
     ...Scope,
     skills: Schema.optional(
       Schema.Array(Schema.Struct({ name: TrimmedNonEmptyString, enabled: Schema.Boolean })),
-    ),
-    mcpServers: Schema.optional(
-      Schema.Array(Schema.Struct({ name: McpServerName, enabled: Schema.Boolean })),
     ),
   }),
   success: ToolsState,

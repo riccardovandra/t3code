@@ -2,20 +2,13 @@ import {
   EnvironmentId,
   ProviderDriverKind,
   ProviderInstanceId,
-  type McpServerConfig,
   type ServerProvider,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   collectSkillRows,
-  listMcpServerRows,
   mergeEnvironmentSkillRows,
-  mcpServerDraftFrom,
-  mcpServerFromDraft,
-  parseArgs,
-  parseMcpServerJson,
-  formatArgs,
   skillAgents,
   skillAvailability,
   skillConflict,
@@ -23,22 +16,7 @@ import {
   skillRowDetails,
   splitRowsBySource,
   type SkillRow,
-  validateToolsSearch,
 } from "./toolsSettings.logic";
-
-describe("validateToolsSearch", () => {
-  it("opens a skill only on the Skills tab and a server only on the MCP tab", () => {
-    expect(validateToolsSearch({ skill: "review" })).toEqual({ skill: "review" });
-    expect(validateToolsSearch({ tab: "mcp", server: "github" })).toEqual({
-      tab: "mcp",
-      server: "github",
-    });
-    // A page from the other tab, or an empty name, opens nothing.
-    expect(validateToolsSearch({ server: "github" })).toEqual({});
-    expect(validateToolsSearch({ tab: "mcp", skill: "review" })).toEqual({ tab: "mcp" });
-    expect(validateToolsSearch({ tab: "mcp", server: "" })).toEqual({ tab: "mcp" });
-  });
-});
 
 const provider = (
   instanceId: string,
@@ -316,135 +294,5 @@ describe("skill availability and attention", () => {
   it("strips SKILL.md's header for the rendered view", () => {
     expect(skillBody("---\nname: review\n---\n\n# Review\nBody")).toBe("# Review\nBody");
     expect(skillBody("# No header")).toBe("# No header");
-  });
-});
-
-describe("listMcpServerRows", () => {
-  const linear: McpServerConfig = {
-    enabled: true,
-    transport: { type: "http", url: "https://mcp.linear.app/mcp", headers: [] },
-  };
-
-  it("marks project servers, replacements and switched inherited servers", () => {
-    const rows = listMcpServerRows({
-      environment: { linear, sentry: linear },
-      project: {
-        linear: { enabled: true, transport: linear.transport },
-        sentry: { enabled: false },
-        gone: { enabled: false },
-      },
-    });
-    expect(
-      rows.map((row) => [row.name, row.origin, row.replacesEnvironment, row.config.enabled]),
-    ).toEqual([
-      ["linear", "project", true, true],
-      ["sentry", "project-switch", false, false],
-    ]);
-  });
-});
-
-describe("MCP server drafts", () => {
-  it("reads the JSON snippets vendors publish", () => {
-    expect(
-      parseMcpServerJson(
-        JSON.stringify({
-          mcpServers: {
-            Supabase: {
-              command: "npx",
-              args: ["-y", "@supabase/mcp-server-supabase", "--project-ref=abc"],
-              env: { SUPABASE_ACCESS_TOKEN: "sbp_123" },
-            },
-          },
-        }),
-      ),
-    ).toMatchObject({
-      name: "supabase",
-      type: "stdio",
-      command: "npx",
-      args: "-y @supabase/mcp-server-supabase --project-ref=abc",
-      env: [{ name: "SUPABASE_ACCESS_TOKEN", value: "sbp_123", sensitive: true }],
-    });
-    expect(
-      parseMcpServerJson('{ "linear": { "url": "https://mcp.linear.app/mcp" } }'),
-    ).toMatchObject({ name: "linear", type: "http", url: "https://mcp.linear.app/mcp" });
-    // OpenCode's command array.
-    expect(
-      parseMcpServerJson('{ "type": "local", "command": ["bunx", "my-mcp", "--flag"] }'),
-    ).toMatchObject({ type: "stdio", command: "bunx", args: "my-mcp --flag" });
-    expect(parseMcpServerJson("not json")).toBeNull();
-    expect(parseMcpServerJson('{ "theme": "dark" }')).toBeNull();
-  });
-
-  it("round-trips quoted arguments", () => {
-    const args = ["--dir", "/Users/me/My Projects", 'say "hi"', ""];
-    expect(parseArgs(formatArgs(args))).toEqual(args);
-  });
-
-  it("keeps a stored secret when the user leaves its value empty", () => {
-    const draft = mcpServerDraftFrom("linear", {
-      enabled: true,
-      transport: {
-        type: "http",
-        url: "https://mcp.linear.app/mcp",
-        headers: [{ name: "Authorization", value: "", sensitive: true, valueRedacted: true }],
-      },
-    });
-    const result = mcpServerFromDraft(draft, new Set());
-    expect(result).toEqual({
-      ok: true,
-      name: "linear",
-      transport: {
-        type: "http",
-        url: "https://mcp.linear.app/mcp",
-        headers: [{ name: "Authorization", value: "", sensitive: true, valueRedacted: true }],
-      },
-    });
-  });
-
-  it("tells the server where a renamed server's stored secret lives", () => {
-    const draft = mcpServerDraftFrom("linear", {
-      enabled: true,
-      transport: {
-        type: "http",
-        url: "https://mcp.linear.app/mcp",
-        headers: [{ name: "Authorization", value: "", sensitive: true, valueRedacted: true }],
-      },
-    });
-    const renamed = {
-      ...draft,
-      name: "linear-work",
-      headers: draft.headers.map((header) => ({ ...header, name: "X-Api-Key" })),
-    };
-    const result = mcpServerFromDraft(renamed, new Set(), "linear");
-    expect(result.ok && result.transport.type === "http" && result.transport.headers).toEqual([
-      {
-        name: "X-Api-Key",
-        value: "",
-        sensitive: true,
-        valueRedacted: true,
-        storedAs: { server: "linear", variable: "Authorization" },
-      },
-    ]);
-  });
-
-  it("rejects T3's own name, duplicates and missing commands", () => {
-    const base = {
-      ...mcpServerDraftFrom("x", {
-        enabled: true,
-        transport: { type: "stdio", command: "npx", args: [], env: [] },
-      }),
-    };
-    expect(mcpServerFromDraft({ ...base, name: "t3-code" }, new Set())).toMatchObject({
-      ok: false,
-      field: "name",
-    });
-    expect(mcpServerFromDraft({ ...base, name: "linear" }, new Set(["linear"]))).toMatchObject({
-      ok: false,
-      field: "name",
-    });
-    expect(mcpServerFromDraft({ ...base, name: "ok", command: " " }, new Set())).toMatchObject({
-      ok: false,
-      field: "command",
-    });
   });
 });

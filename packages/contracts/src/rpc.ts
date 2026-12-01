@@ -235,7 +235,6 @@ import {
   SkillPreviewInput,
   SkillPreviewResult,
 } from "./skills.ts";
-import { McpServerToolsError, McpServerToolsInput, McpServerToolsResult } from "./agentTools.ts";
 import { OrchestrationSearchThreadsError } from "./threadSearch.ts";
 import {
   ProviderMcpSignInCompleteInput,
@@ -673,7 +672,6 @@ export const WS_METHODS = {
   skillsRemove: "skills.remove",
   skillsExport: "skills.export",
   skillsImport: "skills.import",
-  mcpServersListTools: "mcpServers.listTools",
   toolsList: "tools.list",
   serverGetProviderRuntimeModeLimits: "server.getProviderRuntimeModeLimits",
   serverUpdateProvider: "server.updateProvider",
@@ -922,12 +920,6 @@ const WsSkillsImportRpc = Rpc.make(WS_METHODS.skillsImport, {
   payload: SkillImportInput,
   success: Schema.Struct({}),
   error: Schema.Union([SkillLibraryError, EnvironmentAuthorizationError]),
-});
-
-const WsMcpServersListToolsRpc = Rpc.make(WS_METHODS.mcpServersListTools, {
-  payload: McpServerToolsInput,
-  success: McpServerToolsResult,
-  error: Schema.Union([McpServerToolsError, ServerSettingsError, EnvironmentAuthorizationError]),
 });
 
 const WsServerGetConfigRpc = Rpc.make(WS_METHODS.serverGetConfig, {
@@ -2907,7 +2899,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsSkillsRemoveRpc,
   WsSkillsExportRpc,
   WsSkillsImportRpc,
-  WsMcpServersListToolsRpc,
   WsToolsListRpc,
   WsServerUpdateProviderRpc,
   WsProviderConsumeResetCreditRpc,

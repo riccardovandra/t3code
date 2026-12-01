@@ -25,7 +25,7 @@ const GitHubIcon = getSourceControlPresentationForKind("github").Icon;
 /* The Skills list: dense one-line rows grouped by section and by the source a pack was installed from. */
 
 /** Keeps a click on a control inside a clickable row from also opening the row. */
-export const stopRowClick = (event: MouseEvent) => event.stopPropagation();
+const stopRowClick = (event: MouseEvent) => event.stopPropagation();
 
 export interface SkillListRow {
   readonly row: SkillRow;
