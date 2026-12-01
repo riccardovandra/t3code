@@ -23,10 +23,6 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 - **Icons**: In **Settings → Projects**, set an icon, emoji, monogram, or image (applies across checkouts). Without one, T3 Code generates a two-character monogram (or single CJK character) from the project name.
 - **Multiple repositories**: See [Projects with several repositories](./multi-repo-projects.md).
 
-## Project folders
-
-Group projects into folders such as Clients or Internal Tooling: select the project, open Project, and choose a **Folder** (or **New folder…**). The sidebar project filter then lists projects under each folder, with the rest under **Unfiled**. Select a folder row to show threads from all its projects, or tick its box to add them to the current filter; its arrow collapses it on that device. Folders are saved on each machine, and folders with the same name on different machines show as one. Rename or delete them in **Settings → General → Project folders** (deleting moves its projects to Unfiled). Agents use `t3_project_folders_list` and `t3_project_folder_set`. Mobile does not show folders yet.
-
 ## Worktree settings
 
 Configure worktrees in **Settings → Worktrees** (environment default or project override):

@@ -1706,32 +1706,6 @@ export const layerMcpTransport = <RA, RE, RR>(registrations: Layer.Layer<RA, RE,
     registrations,
   }).pipe(Layer.provide(layerMcpAuthMiddleware));
 
-/**
- * Every tool `layer` registers, for describing `t3-code` without a session
- * (Settings → Tools). Add a toolkit here when you register one below.
- */
-export const T3_MCP_TOOLKITS: ReadonlyArray<Toolkit.Any> = [
-  PreviewStandardToolkit,
-  PreviewSnapshotToolkit,
-  OrchestratorToolkit,
-  ThreadToolkit,
-  AttachmentToolkit,
-  ProjectToolkit,
-  EnvironmentToolkit,
-  ToolsToolkit,
-  PreviewControlsToolkit,
-  WorktreeToolkit,
-  PullRequestsToolkit,
-  DeviceStandardToolkit,
-  DeviceScreenshotToolkit,
-  HtmlRenderToolkit,
-  HtmlPreviewToolkit,
-  DocsToolkit,
-  McpServersToolkit,
-  SkillTrashToolkit,
-  SkillLibraryToolkit,
-];
-
 /** Every tool the T3 MCP server advertises. AgentContextBudget.test.ts measures this set. */
 export const layerTools = Layer.mergeAll(
   layerPreviewToolkit,

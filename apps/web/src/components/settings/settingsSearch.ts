@@ -496,12 +496,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("combine matching repositories environments sidebar")],
   },
   {
-    id: "project-folders",
-    title: "Project folders",
-    to: "/settings/general",
-    searchTerms: ["folders group projects clients sidebar picker rename delete"],
-  },
-  {
     id: "project-order",
     title: msg("Project order"),
     to: "/settings/general",

@@ -71,8 +71,7 @@ the trash for good.
 
 ## MCP servers
 
-MCP servers are managed in **Settings → MCP Servers**; the **MCP servers** tab here opens that
-page. See [MCP servers](./mcp-servers.md).
+MCP servers are managed in **Settings → MCP Servers**. See [MCP servers](./mcp-servers.md).
 
 ## Editing settings.json
 

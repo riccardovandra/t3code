@@ -33,17 +33,6 @@ const projectId = ProjectId.make("project:tools");
 const initial: ServerSettings = {
   ...DEFAULT_SERVER_SETTINGS,
   disabledSkills: ["grill-me"],
-  mcpServers: {
-    context7: {
-      enabled: true,
-      transport: {
-        type: "stdio",
-        command: "npx",
-        args: ["-y", "@upstash/context7-mcp"],
-        env: [{ name: "CONTEXT7_API_KEY", value: "secret", sensitive: true }],
-      },
-    },
-  },
 };
 
 // The calling thread: live, on this environment.
@@ -75,26 +64,22 @@ const callerLayers = Layer.mergeAll(
   }),
 );
 
-it.effect("switches skills and servers for a project as one patch, and never returns secrets", () =>
+it.effect("switches skills for a project as one patch", () =>
   Effect.gen(function* () {
     const settings = yield* Ref.make(initial);
     const patches = yield* Ref.make<ReadonlyArray<ServerSettingsPatch>>([]);
-    // Applied once, right after the next read, as a concurrent write would be.
+    // Applied once, just before the next write, as a concurrent write would be.
     const interleave = yield* Ref.make<((current: ServerSettings) => ServerSettings) | null>(null);
     const layerDependencies = Layer.mergeAll(
       callerLayers,
       Layer.mock(Settings.ServerSettingsService)({
-        getSettings: Ref.get(settings).pipe(
-          Effect.tap(() =>
-            Ref.getAndSet(interleave, null).pipe(
-              Effect.flatMap((change) =>
-                change === null ? Effect.void : Ref.update(settings, change),
-              ),
-            ),
-          ),
-        ),
+        getSettings: Ref.get(settings),
         updateSettingsWith: (build) =>
-          Ref.get(settings).pipe(
+          Ref.getAndSet(interleave, null).pipe(
+            Effect.flatMap((change) =>
+              change === null ? Effect.void : Ref.update(settings, change),
+            ),
+            Effect.andThen(Ref.get(settings)),
             Effect.map(build),
             Effect.tap((patch) => Ref.update(patches, (list) => [...list, patch])),
             Effect.flatMap((patch) =>
@@ -114,23 +99,18 @@ it.effect("switches skills and servers for a project as one patch, and never ret
             { name: "grill-me", enabled: true },
             { name: "tdd", enabled: false },
           ],
-          mcpServers: [{ name: "context7", enabled: false }],
         })
         .pipe(Stream.unwrap, Stream.runCollect);
-      expect(result.at(-1)?.result).toEqual({
-        disabledSkills: ["tdd"],
-        mcpServers: [{ name: "context7", enabled: false, summary: "npx -y @upstash/context7-mcp" }],
-      });
+      expect(result.at(-1)?.result).toEqual({ disabledSkills: ["tdd"] });
       // One write, so the project never sits half-changed.
       expect(yield* Ref.get(patches)).toHaveLength(1);
       expect((yield* Ref.get(settings)).projectSettingsOverrides[projectId]).toEqual({
         disabledSkills: { "grill-me": false, tdd: true },
-        mcpServers: { context7: { enabled: false } },
       });
       // The environment itself is unchanged.
       expect((yield* Ref.get(settings)).disabledSkills).toEqual(["grill-me"]);
 
-      // Another change lands after this call reads settings, before it writes; it survives.
+      // Another change lands just before this call writes; it survives.
       yield* Ref.set(interleave, (current) => ({
         ...current,
         projectSettingsOverrides: {

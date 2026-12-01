@@ -1,36 +1,19 @@
 import {
   AuthProvidersManageScope,
   type EnvironmentId,
-  mcpServerTransportSummary,
-  type McpServerConfig,
-  type McpServerProjectOverride,
-  type McpServerTransport,
   type ProjectId,
   type ServerProvider,
   type ServerSettingsPatch,
   type SkillFolderInfo,
   type SkillInstallTarget,
-  T3_MCP_SERVER_NAME,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  isSkillDisabled,
-  mcpServerEnabledPatch,
-  projectOverridePatch,
-  skillsDisabledPatch,
-} from "@t3tools/shared/agentTools";
+import { isSkillDisabled, skillsDisabledPatch } from "@t3tools/shared/agentTools";
 import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
-import {
-  AlertTriangleIcon,
-  ChevronRightIcon,
-  MoreHorizontalIcon,
-  PlusIcon,
-  SearchIcon,
-} from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AlertTriangleIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAfterDelay } from "../../hooks/useAfterDelay";
-import { cn } from "../../lib/utils";
 import { formatEnvironmentQueryError } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentsWithScope } from "../../state/session";
@@ -44,18 +27,12 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { Skeleton } from "../ui/skeleton";
-import { Switch } from "../ui/switch";
-import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { AddSkillsDialog } from "./AddSkillsDialog";
-import { McpServerDetail } from "./McpServerDetail";
-import { McpServerDialog } from "./McpServerDialog";
 import { SettingsGroup } from "./SettingsGroup";
 import { SkillDetail } from "./SkillDetail";
 import { SkillLibrarySection } from "./SkillLibrarySection";
@@ -64,7 +41,7 @@ import {
   useEnvironmentProviders,
   useEnvironmentSkillFolders,
 } from "./SkillEnvironments";
-import { SkillListSection, type SkillListRow, stopRowClick } from "./SkillList";
+import { SkillListSection, type SkillListRow } from "./SkillList";
 import { SkillTrashNotice, SkillTrashSection, useSkillTrash } from "./SkillTrash";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
@@ -74,8 +51,6 @@ import {
   type FleetSkillRow,
   filterSkillRows,
   groupSkillRows,
-  listMcpServerRows,
-  type McpServerRow,
   mergeEnvironmentSkillRows,
   SKILL_GROUP_HINTS,
   SKILL_GROUP_LABELS,
@@ -85,7 +60,6 @@ import {
   type SkillRow,
   skillRowDetails,
   splitRowsBySource,
-  type ToolsTab,
 } from "./toolsSettings.logic";
 import { useScopedSettings, useScopedSettingsWriteAllowed } from "./useScopedSettings";
 
@@ -189,46 +163,18 @@ function usePersistToolsPatch() {
   );
 }
 
-/** Settings → Tools: the skills and MCP servers agents get, as two tabs. */
+/** Settings → Tools: the skills agents get. MCP servers live in Settings → MCP Servers. */
 export function ToolsSettings({
-  tab = "skills",
   skill,
-  server,
-  onTabChange,
   onOpenSkill,
-  onOpenServer,
 }: {
-  readonly tab?: ToolsTab;
   /** The skill whose page is open in place of the list; the header names it. */
   readonly skill?: string;
-  /** The MCP server whose page is open in place of the list; the header names it. */
-  readonly server?: string;
-  readonly onTabChange: (tab: ToolsTab) => void;
   readonly onOpenSkill: (name: string | null) => void;
-  readonly onOpenServer: (name: string | null) => void;
 }) {
-  // Each tab puts these at the start of its own toolbar row.
-  const tabs = (
-    <ToggleGroup
-      aria-label="Tools"
-      variant="segmented"
-      value={[tab]}
-      onValueChange={(next) => {
-        const value = next[0];
-        if (value === "skills" || value === "mcp") onTabChange(value);
-      }}
-    >
-      <Toggle value="skills">Skills</Toggle>
-      <Toggle value="mcp">MCP servers</Toggle>
-    </ToggleGroup>
-  );
   return (
     <SettingsPageContainer>
-      {tab === "mcp" ? (
-        <McpServersPanel tabs={tabs} openName={server ?? null} onOpen={onOpenServer} />
-      ) : (
-        <SkillsPanel tabs={tabs} openName={skill ?? null} onOpen={onOpenSkill} />
-      )}
+      <SkillsPanel openName={skill ?? null} onOpen={onOpenSkill} />
     </SettingsPageContainer>
   );
 }
@@ -236,11 +182,9 @@ export function ToolsSettings({
 // ── Skills ───────────────────────────────────────────────────────────
 
 function SkillsPanel({
-  tabs,
   openName,
   onOpen,
 }: {
-  tabs: ReactNode;
   openName: string | null;
   onOpen: (name: string | null) => void;
 }) {
@@ -663,7 +607,6 @@ function SkillsPanel({
             className="px-3 sm:px-4"
           >
             <div className="flex flex-wrap items-center gap-2">
-              {tabs}
               <InputGroup className="min-w-48 flex-1">
                 <InputGroupAddon>
                   <SearchIcon />
@@ -856,443 +799,3 @@ function SkillsSkeleton() {
     </div>
   );
 }
-
-// ── MCP servers ──────────────────────────────────────────────────────
-
-type ServerEditor =
-  | { readonly mode: "add" }
-  | { readonly mode: "edit"; readonly row: McpServerRow };
-
-function McpServersPanel({
-  tabs,
-  openName,
-  onOpen,
-}: {
-  tabs: ReactNode;
-  openName: string | null;
-  onOpen: (name: string | null) => void;
-}) {
-  const { scope, target, connectedEnvironments } = useSettingsScope();
-  const targets = useToolsTargets();
-  const persist = usePersistToolsPatch();
-  const canWriteSettings = useScopedSettingsWriteAllowed();
-  const managers = useEnvironmentsWithScope(connectedEnvironments, AuthProvidersManageScope);
-  const canManageServers =
-    connectedEnvironments.length > 0 &&
-    connectedEnvironments.every((environment) => managers.has(environment.environmentId));
-  const isProjectScope = scope.kind === "project" || scope.kind === "checkout";
-  const projectId = isProjectScope ? (target?.projectId ?? null) : null;
-  const environmentSettings = target
-    ? connectedEnvironments.find(
-        (environment) => environment.environmentId === target.environmentId,
-      )?.serverConfig?.settings
-    : undefined;
-  const rows = useMemo(
-    () =>
-      listMcpServerRows({
-        environment: environmentSettings?.mcpServers ?? {},
-        project:
-          projectId === null
-            ? null
-            : (environmentSettings?.projectSettingsOverrides[projectId]?.mcpServers ?? {}),
-      }),
-    [environmentSettings, projectId],
-  );
-  const [editor, setEditor] = useState<ServerEditor | null>(null);
-  const [removing, setRemoving] = useState<McpServerRow | null>(null);
-  const scopeLabel = isProjectScope
-    ? scope.kind === "project" || scope.kind === "checkout"
-      ? scope.group.displayName
-      : ""
-    : scope.kind === "environment"
-      ? scope.label
-      : "every environment";
-
-  const writeServer = (
-    name: string,
-    transport: McpServerTransport,
-    enabled: boolean,
-    previousName?: string,
-  ) =>
-    persist(({ settings, projectId: targetProject }) => {
-      const existing =
-        targetProject === null
-          ? settings.mcpServers
-          : (settings.projectSettingsOverrides[targetProject]?.mcpServers ?? {});
-      // An edit changes the server where it exists; it does not create a copy,
-      // without the stored secrets, on a target that never had it.
-      if (previousName !== undefined && existing[previousName]?.transport === undefined) {
-        return null;
-      }
-      if (targetProject === null) {
-        return {
-          mcpServers: {
-            ...(previousName !== undefined && previousName !== name
-              ? { [previousName]: null }
-              : {}),
-            [name]: { enabled, transport },
-          },
-        };
-      }
-      const entries: Record<string, McpServerProjectOverride> = { ...existing };
-      if (previousName !== undefined && previousName !== name) delete entries[previousName];
-      entries[name] = { enabled, transport };
-      return projectOverridePatch(settings, targetProject, "mcpServers", entries);
-    });
-
-  const setEnabled = (row: McpServerRow, enabled: boolean) =>
-    persist(({ settings, projectId: targetProject }) =>
-      mcpServerEnabledPatch(settings, targetProject, row.name, enabled),
-    );
-
-  const remove = (row: McpServerRow) =>
-    persist(({ settings, projectId: targetProject }) => {
-      if (targetProject === null) return { mcpServers: { [row.name]: null } };
-      const entries: Record<string, McpServerProjectOverride> = {
-        ...settings.projectSettingsOverrides[targetProject]?.mcpServers,
-      };
-      delete entries[row.name];
-      return projectOverridePatch(settings, targetProject, "mcpServers", entries);
-    });
-
-  const resetSwitch = (row: McpServerRow) =>
-    persist(({ settings, projectId: targetProject }) => {
-      if (targetProject === null) return null;
-      const entries: Record<string, McpServerProjectOverride> = {
-        ...settings.projectSettingsOverrides[targetProject]?.mcpServers,
-      };
-      delete entries[row.name];
-      return projectOverridePatch(settings, targetProject, "mcpServers", entries);
-    });
-
-  const ownRows = isProjectScope ? rows.filter((row) => row.origin === "project") : rows;
-  const inheritedRows = isProjectScope ? rows.filter((row) => row.origin !== "project") : [];
-  const canEditServers = canWriteSettings && canManageServers && targets.length > 0;
-  // The environment's own switch is part of the server definition.
-  const canSwitchServers = isProjectScope ? canWriteSettings : canEditServers;
-  // Inherited servers are edited where they're defined, on the environment.
-  const editable = (row: McpServerRow) =>
-    canEditServers && (!isProjectScope || row.origin === "project");
-
-  const environmentId = target?.environmentId ?? null;
-  const cwd = targets.find((candidate) => candidate.environmentId === environmentId)?.cwd ?? null;
-  const isBuiltIn = openName === T3_MCP_SERVER_NAME;
-  const opened =
-    openName === null || isBuiltIn ? null : (rows.find((row) => row.name === openName) ?? null);
-
-  return (
-    <>
-      {openName !== null && environmentId !== null && (isBuiltIn || opened !== null) ? (
-        <McpServerDetail
-          key={openName}
-          name={openName}
-          row={opened}
-          environmentId={environmentId}
-          cwd={cwd}
-          canSwitch={opened !== null && canSwitchServers}
-          onEnabledChange={(enabled) => {
-            if (opened !== null) setEnabled(opened, enabled);
-          }}
-          onEdit={
-            opened !== null && editable(opened)
-              ? () => setEditor({ mode: "edit", row: opened })
-              : null
-          }
-          onRemove={opened !== null && editable(opened) ? () => setRemoving(opened) : null}
-          onReset={
-            opened !== null && opened.origin === "project-switch" ? () => resetSwitch(opened) : null
-          }
-          onBack={() => onOpen(null)}
-        />
-      ) : openName !== null ? (
-        // A link or Back to a server that isn't here (yet, or any more).
-        <SettingsSection title="MCP servers">
-          <SettingsRow
-            title={
-              environmentSettings === undefined
-                ? "Loading servers…"
-                : `No MCP server named “${openName}” here.`
-            }
-          />
-        </SettingsSection>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4">
-            {tabs}
-            {canEditServers ? (
-              <Button size="sm" variant="outline" onClick={() => setEditor({ mode: "add" })}>
-                <PlusIcon className="size-3.5" aria-hidden />
-                Add server
-              </Button>
-            ) : null}
-          </div>
-          <SettingsSection
-            // The tab already says MCP servers; a project splits its own from inherited ones.
-            title={isProjectScope ? "This project" : "MCP servers"}
-            hideTitle={!isProjectScope}
-          >
-            {isProjectScope ? null : <T3McpServerRow onOpen={() => onOpen(T3_MCP_SERVER_NAME)} />}
-            {ownRows.length === 0 ? (
-              <SettingsRow
-                title={isProjectScope ? "No servers just for this project" : "No servers yet"}
-                description={
-                  isProjectScope
-                    ? "Add one here to give only this project's agents a server, or to point a shared server at a different account."
-                    : "Servers added here reach every agent, next to the servers each agent already loads from its own config."
-                }
-              />
-            ) : (
-              ownRows.map((row) => (
-                <McpServerSettingsRow
-                  key={row.name}
-                  row={row}
-                  canSwitch={canSwitchServers}
-                  canEdit={editable(row)}
-                  onOpen={() => onOpen(row.name)}
-                  onEnabledChange={(enabled) => setEnabled(row, enabled)}
-                  onEdit={() => setEditor({ mode: "edit", row })}
-                  onRemove={() => setRemoving(row)}
-                />
-              ))
-            )}
-          </SettingsSection>
-          {isProjectScope && inheritedRows.length > 0 ? (
-            <SettingsSection title="Inherited">
-              {inheritedRows.map((row) => (
-                <McpServerSettingsRow
-                  key={row.name}
-                  row={row}
-                  canSwitch={canSwitchServers}
-                  canEdit={false}
-                  onOpen={() => onOpen(row.name)}
-                  onEnabledChange={(enabled) => setEnabled(row, enabled)}
-                  {...(row.origin === "project-switch" ? { onReset: () => resetSwitch(row) } : {})}
-                />
-              ))}
-            </SettingsSection>
-          ) : null}
-          {!canManageServers && connectedEnvironments.length > 0 ? (
-            <p className="px-3 text-xs text-muted-foreground sm:px-4">
-              Adding, editing or inspecting servers needs permission to manage providers on this
-              environment.
-            </p>
-          ) : (
-            <p className="px-3 text-xs text-muted-foreground sm:px-4">
-              Servers you add here are given to Claude, Codex, Cursor, OpenCode, Grok and other ACP
-              agents. Pi isn't supported yet. Changes apply to new sessions; use Restart agent
-              session to pick them up in an open thread. Open a server to see its tools.
-            </p>
-          )}
-        </>
-      )}
-      {editor ? (
-        <McpServerDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setEditor(null);
-          }}
-          scopeLabel={scopeLabel}
-          initial={
-            editor.mode === "edit" ? { name: editor.row.name, config: editor.row.config } : null
-          }
-          takenNames={
-            // Every target, not only the one shown: a name another environment
-            // already uses would otherwise overwrite its server and secrets.
-            new Set(
-              targets
-                .flatMap((writeTarget) => {
-                  const settings = connectedEnvironments.find(
-                    (environment) => environment.environmentId === writeTarget.environmentId,
-                  )?.serverConfig?.settings;
-                  const servers =
-                    writeTarget.projectId === null
-                      ? settings?.mcpServers
-                      : Object.fromEntries(
-                          Object.entries(
-                            settings?.projectSettingsOverrides[writeTarget.projectId]?.mcpServers ??
-                              {},
-                          ).filter(([, entry]) => entry.transport !== undefined),
-                        );
-                  return Object.keys(servers ?? {});
-                })
-                .filter((name) => editor.mode === "add" || name !== editor.row.name),
-            )
-          }
-          onSave={({ name, transport }) => {
-            writeServer(
-              name,
-              transport,
-              editor.mode === "edit" ? editor.row.config.enabled : true,
-              editor.mode === "edit" ? editor.row.name : undefined,
-            );
-            // A renamed server's page follows it to the new name.
-            if (editor.mode === "edit" && editor.row.name === openName && name !== openName) {
-              onOpen(name);
-            }
-            setEditor(null);
-          }}
-        />
-      ) : null}
-      <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
-        <AlertDialogPopup>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove {removing?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              New agent sessions stop getting this server, and its stored secrets are deleted.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (removing) {
-                  remove(removing);
-                  if (removing.name === openName) onOpen(null);
-                }
-                setRemoving(null);
-              }}
-            >
-              Remove
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogPopup>
-      </AlertDialog>
-    </>
-  );
-}
-
-/** The row's name as a button, so the row opens from the keyboard too; a click bubbles to the row. */
-function OpenServerButton({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={`Open ${name}`}
-      className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {children}
-    </button>
-  );
-}
-
-/** A server row opens the server's page; its controls keep their clicks to themselves. */
-const OPEN_ROW_CLASS = "cursor-pointer hover:bg-muted/40";
-
-/**
- * T3 Code's own server, which every session gets so agents can reach threads,
- * the browser and other T3 tools. It isn't a setting, so it can't be switched
- * off; its name is reserved (see `isValidMcpServerName`).
- */
-function T3McpServerRow({ onOpen }: { onOpen: () => void }) {
-  return (
-    <SettingsRow
-      onClick={onOpen}
-      className={OPEN_ROW_CLASS}
-      title={
-        <OpenServerButton name={T3_MCP_SERVER_NAME}>
-          <span className="truncate">{T3_MCP_SERVER_NAME}</span>
-          <Badge variant="outline" size="sm">
-            Built in
-          </Badge>
-        </OpenServerButton>
-      }
-      description="T3 Code's own tools: threads, tasks, the browser and devices."
-      control={
-        <span className="flex items-center" onClick={stopRowClick}>
-          <Tooltip>
-            <TooltipTrigger render={<span className="inline-flex" />}>
-              <Switch aria-label="t3-code server" checked disabled />
-            </TooltipTrigger>
-            <TooltipPopup side="top">Every agent session gets this server.</TooltipPopup>
-          </Tooltip>
-          <ChevronRightIcon aria-hidden className="ml-2 size-4 shrink-0 text-muted-foreground" />
-        </span>
-      }
-    />
-  );
-}
-
-function McpServerSettingsRow({
-  row,
-  canSwitch,
-  canEdit,
-  onOpen,
-  onEnabledChange,
-  onEdit,
-  onRemove,
-  onReset,
-}: {
-  readonly row: McpServerRow;
-  readonly canSwitch: boolean;
-  readonly canEdit: boolean;
-  readonly onOpen: () => void;
-  readonly onEnabledChange: (enabled: boolean) => void;
-  readonly onEdit?: () => void;
-  readonly onRemove?: () => void;
-  readonly onReset?: () => void;
-}) {
-  const transport = row.config.transport;
-  return (
-    <SettingsRow
-      onClick={onOpen}
-      title={
-        <OpenServerButton name={row.name}>
-          <span className="truncate">{row.name}</span>
-          <Badge variant="outline" size="sm">
-            {transport.type === "stdio" ? "Command" : "URL"}
-          </Badge>
-          {row.replacesEnvironment ? (
-            <Badge variant="info" size="sm">
-              Replaces environment's
-            </Badge>
-          ) : null}
-          {row.origin === "project-switch" ? (
-            <Badge variant="info" size="sm">
-              {row.config.enabled ? "On" : "Off"} for this project
-            </Badge>
-          ) : null}
-        </OpenServerButton>
-      }
-      description={
-        <span className="break-all font-mono">{mcpServerTransportSummary(transport)}</span>
-      }
-      className={cn(OPEN_ROW_CLASS, !row.config.enabled && "[&_h3]:text-muted-foreground")}
-      control={
-        // Menu items render in a portal, but React still bubbles their clicks through here.
-        <span className="flex items-center gap-2" onClick={stopRowClick}>
-          {onReset ? (
-            <Button size="xs" variant="ghost" onClick={onReset} disabled={!canSwitch}>
-              Reset
-            </Button>
-          ) : null}
-          {canEdit && onEdit && onRemove ? (
-            <Menu>
-              <MenuTrigger
-                render={
-                  <Button size="icon-sm" variant="ghost-muted" aria-label={`${row.name} options`} />
-                }
-              >
-                <MoreHorizontalIcon className="size-4" />
-              </MenuTrigger>
-              <MenuPopup align="end">
-                <MenuItem onClick={onEdit}>Edit</MenuItem>
-                <MenuItem variant="destructive" onClick={onRemove}>
-                  Remove
-                </MenuItem>
-              </MenuPopup>
-            </Menu>
-          ) : null}
-          <Switch
-            aria-label={`${row.name} server`}
-            checked={row.config.enabled}
-            disabled={!canSwitch}
-            onCheckedChange={onEnabledChange}
-          />
-          <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        </span>
-      }
-    />
-  );
-}
-
-export type { McpServerConfig };

@@ -1,12 +1,11 @@
 import {
-  mcpServerTransportSummary,
   OrchestratorMcpFailure,
   type ProjectId,
   type ServerSettings,
   type ServerSettingsPatch,
   type SkillInstallTarget,
 } from "@t3tools/contracts";
-import { mcpServerEnabledPatch, skillsDisabledPatch } from "@t3tools/shared/agentTools";
+import { skillsDisabledPatch } from "@t3tools/shared/agentTools";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
 import * as Effect from "effect/Effect";
@@ -22,31 +21,17 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { readCaller, unavailable } from "../../threadAccess.ts";
 import { ToolsToolkit } from "./tools.ts";
 
-/** What agents and the Tools page see for one scope; secrets never leave the server. */
 function toolsState(settings: ServerSettings, projectId: ProjectId | undefined) {
   const resolved = resolveProjectSettings(settings, projectId ?? null).settings;
-  return {
-    disabledSkills: [...resolved.disabledSkills],
-    mcpServers: Object.entries(resolved.mcpServers).map(([name, server]) => ({
-      name,
-      enabled: server.enabled,
-      summary: mcpServerTransportSummary(server.transport),
-    })),
-  };
+  return { disabledSkills: [...resolved.disabledSkills] };
 }
 
-/**
- * Every requested switch as one patch: each change builds on the last, and the
- * patch carries the resulting entries, so they land in one write.
- */
+/** Every requested switch as one patch, so they land in one write. */
 function toolsUpdatePatch(
   current: ServerSettings,
   projectId: ProjectId | null,
   input: {
     readonly skills?:
-      | ReadonlyArray<{ readonly name: string; readonly enabled: boolean }>
-      | undefined;
-    readonly mcpServers?:
       | ReadonlyArray<{ readonly name: string; readonly enabled: boolean }>
       | undefined;
   },
@@ -60,26 +45,12 @@ function toolsUpdatePatch(
       next = applyServerSettingsPatch(next, skillsDisabledPatch(next, projectId, names, !enabled));
     }
   }
-  for (const server of input.mcpServers ?? []) {
-    const step = mcpServerEnabledPatch(next, projectId, server.name, server.enabled);
-    if (step !== null) next = applyServerSettingsPatch(next, step);
-  }
   if (projectId !== null) {
     return {
       projectSettingsOverrides: { [projectId]: next.projectSettingsOverrides[projectId] ?? null },
     } as ServerSettingsPatch;
   }
-  const servers = (input.mcpServers ?? []).map((server) => server.name);
-  return {
-    ...(input.skills === undefined ? {} : { disabledSkills: next.disabledSkills }),
-    ...(servers.length === 0
-      ? {}
-      : {
-          mcpServers: Object.fromEntries(
-            servers.map((name) => [name, next.mcpServers[name] ?? null]),
-          ),
-        }),
-  };
+  return input.skills === undefined ? {} : { disabledSkills: next.disabledSkills };
 }
 
 const access = Effect.gen(function* () {
@@ -139,15 +110,6 @@ export const layer = McpToolAccess.toLayer(ToolsToolkit, {
       Effect.gen(function* () {
         const { settings } = yield* access;
         const projectId = input.projectId ?? null;
-        const current = yield* settings.getSettings.pipe(Effect.mapError(unavailable));
-        const missing = (input.mcpServers ?? []).find(
-          (server) => mcpServerEnabledPatch(current, projectId, server.name, true) === null,
-        );
-        if (missing !== undefined)
-          return yield* new OrchestratorMcpFailure({
-            code: "invalid_request",
-            message: `There is no Settings → Tools server named ${missing.name}.`,
-          });
         // Built from the settings the write sees, so a concurrent change isn't lost.
         const saved = yield* settings
           .updateSettingsWith((latest) => toolsUpdatePatch(latest, projectId, input))

@@ -1,5 +1,4 @@
 import type {
-  McpServerProjectOverride,
   ProjectId,
   ServerSettings,
   ServerSettingsPatch,
@@ -21,7 +20,7 @@ type ToolsSettings = Pick<
 >;
 
 /** One project's override entry with `key` replaced, dropping what became empty. */
-export function projectOverridePatch(
+function projectOverridePatch(
   settings: Pick<ServerSettings, "projectSettingsOverrides">,
   projectId: ProjectId,
   key: "mcpServers" | "disabledSkills",
@@ -92,41 +91,6 @@ export function skillsDisabledPatch(
     if (disabled !== isSkillDisabled(settings.disabledSkills, name)) switches[spelling] = disabled;
   }
   return projectOverridePatch(settings, projectId, "disabledSkills", switches);
-}
-
-/**
- * Switch an MCP server on or off for the environment, or for one project.
- * Null when the environment has no server of that name. A project's own server
- * keeps its definition; an inherited one gets a switch, or loses it when it
- * matches the environment again.
- */
-export function mcpServerEnabledPatch(
-  settings: ToolsSettings,
-  projectId: ProjectId | null,
-  name: string,
-  enabled: boolean,
-): ServerSettingsPatch | null {
-  // Own keys only: `constructor` must not read as a server the object inherits.
-  const inherited = Object.hasOwn(settings.mcpServers, name)
-    ? settings.mcpServers[name]
-    : undefined;
-  if (projectId === null) {
-    return inherited ? { mcpServers: { [name]: { ...inherited, enabled } } } : null;
-  }
-  const entries: Record<string, McpServerProjectOverride> = {
-    ...settings.projectSettingsOverrides[projectId]?.mcpServers,
-  };
-  const own = Object.hasOwn(entries, name) ? entries[name] : undefined;
-  if (own?.transport !== undefined) {
-    entries[name] = { ...own, enabled };
-  } else if (inherited === undefined) {
-    return null;
-  } else if (inherited.enabled === enabled) {
-    delete entries[name];
-  } else {
-    entries[name] = { enabled };
-  }
-  return projectOverridePatch(settings, projectId, "mcpServers", entries);
 }
 
 function switchesEqual(
