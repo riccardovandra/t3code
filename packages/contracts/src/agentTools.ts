@@ -1,7 +1,13 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { ForwardCompatibleArray, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import {
+  ForwardCompatibleArray,
+  ProjectId,
+  ThreadId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas.ts";
+import { ProviderInstanceId } from "./providerInstance.ts";
 
 /**
  * MCP servers and skill switches that T3 applies to every provider session.
@@ -20,9 +26,10 @@ const MCP_SERVER_NAME_PATTERN = /^[a-z][a-z0-9_-]*$/;
 const MCP_SERVER_NAME_MAX_CHARS = 48;
 /** T3's own server, which every session already gets. */
 export const T3_MCP_SERVER_NAME = "t3-code";
+/** Reserved for T3's own servers: Codex also gets a direct-only `t3-code-direct`. */
 const RESERVED_MCP_SERVER_NAMES: ReadonlySet<string> = new Set([
   T3_MCP_SERVER_NAME,
-  `${T3_MCP_SERVER_NAME}-direct`,
+  "t3-code-direct",
 ]);
 
 export const McpServerName = TrimmedNonEmptyString.check(
@@ -38,9 +45,9 @@ export const isValidMcpServerName: (name: unknown) => name is McpServerName =
   Schema.is(McpServerName);
 
 /**
- * A `sensitive` value moves to the secret store on save; clients then see an
- * empty value with `valueRedacted`, and sending that back keeps it. `storedAs`
- * names the secret's saved location, so a rename moves it instead of losing it.
+ * An environment variable or HTTP header. A `sensitive` value moves to the secret store;
+ * clients see it empty with `valueRedacted`, and sending that back keeps it. After a rename
+ * the client sends `storedAs`, the names it was saved under, so the save moves the secret.
  */
 export const McpServerVariable = Schema.Struct({
   name: TrimmedNonEmptyString,
@@ -110,6 +117,18 @@ export type DisabledSkills = typeof DisabledSkills.Type;
  */
 export const DisabledSkillsProjectOverride = Schema.Record(TrimmedNonEmptyString, Schema.Boolean);
 export type DisabledSkillsProjectOverride = typeof DisabledSkillsProjectOverride.Type;
+
+/**
+ * A thread's own switches, by name. `true` turns a server or skill on for the
+ * thread even where settings have it off; `false` turns it off. An absent
+ * name follows settings, and a name this environment doesn't define is
+ * skipped: a thread switches servers, it never defines one.
+ */
+export const ThreadToolOverrides = Schema.Struct({
+  mcpServers: Schema.optionalKey(Schema.Record(TrimmedNonEmptyString, Schema.Boolean)),
+  skills: Schema.optionalKey(Schema.Record(TrimmedNonEmptyString, Schema.Boolean)),
+});
+export type ThreadToolOverrides = typeof ThreadToolOverrides.Type;
 
 /** An MCP server as a provider session receives it: secrets materialized, enabled only. */
 export interface ResolvedMcpServer {
@@ -221,3 +240,48 @@ export class McpServerToolsError extends Schema.TaggedError<McpServerToolsError>
     }
   }
 }
+// ── Listing ──────────────────────────────────────────────────────────
+
+export const AgentToolsListInput = Schema.Struct({
+  /** Report what this thread's sessions get, its overrides included. */
+  threadId: Schema.optional(ThreadId),
+  /** Without a thread: what a new thread in this project gets. */
+  projectId: Schema.optional(ProjectId),
+});
+export type AgentToolsListInput = typeof AgentToolsListInput.Type;
+
+export const AgentToolsMcpServer = Schema.Struct({
+  name: McpServerName,
+  /** Its command line or URL, never a secret. */
+  summary: Schema.String,
+  definedBy: Schema.Literals(["settings", "project"]),
+  /** On before the thread's overrides apply. */
+  settingsEnabled: Schema.Boolean,
+  /** On for the thread's sessions. */
+  enabled: Schema.Boolean,
+});
+export type AgentToolsMcpServer = typeof AgentToolsMcpServer.Type;
+
+export const AgentToolsSkill = Schema.Struct({
+  name: Schema.String,
+  description: Schema.optionalKey(Schema.String),
+  /** The provider instances whose agents can load it. */
+  providers: Schema.Array(ProviderInstanceId),
+  settingsEnabled: Schema.Boolean,
+  enabled: Schema.Boolean,
+});
+export type AgentToolsSkill = typeof AgentToolsSkill.Type;
+
+export const AgentToolsList = Schema.Struct({
+  mcpServers: Schema.Array(AgentToolsMcpServer),
+  skills: Schema.Array(AgentToolsSkill),
+});
+export type AgentToolsList = typeof AgentToolsList.Type;
+
+export class AgentToolsListError extends Schema.TaggedError<AgentToolsListError>()(
+  "AgentToolsListError",
+  {
+    message: TrimmedNonEmptyString,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {}

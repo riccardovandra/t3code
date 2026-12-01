@@ -181,7 +181,7 @@ function resolveProjectOverrides(
         | { customModels?: unknown }
         | undefined;
       if (
-        settings.providerModelPreferences?.[instanceId]?.hiddenModels.includes(model) &&
+        settings.providerModelPreferences?.[instanceId]?.hiddenModels?.includes(model) &&
         !readCustomModelEntries(config?.customModels).some((entry) => entry.slug === model)
       ) {
         continue;
@@ -200,43 +200,6 @@ function resolveProjectOverrides(
     if (fallback !== null) effective.textGenerationModelSelection = fallback;
   }
   return { settings: effective as ServerSettings, sources, overrides };
-}
-
-/** New name-only projects use their checkout until the first thread, even when the default is worktree. */
-export function resolveNewThreadEnvMode(input: {
-  readonly projectSettings: ResolvedProjectSettings<ResolvedServerSettings>;
-  readonly workspaceRoot: string | null;
-  readonly newProjectsRoot: string | null | undefined;
-  readonly projectHasThreads: boolean;
-}): ThreadEnvMode {
-  const configured = input.projectSettings.settings.defaultThreadEnvMode;
-  if (
-    configured === "local" ||
-    input.projectHasThreads ||
-    input.projectSettings.sources.defaultThreadEnvMode !== "environment" ||
-    input.workspaceRoot === null ||
-    input.newProjectsRoot == null
-  ) {
-    return configured;
-  }
-  const root = normalizeProjectPathForComparison(input.newProjectsRoot);
-  const folder = normalizeProjectPathForComparison(input.workspaceRoot);
-  const separator = root.includes("\\") ? "\\" : "/";
-  const prefix = root.endsWith(separator) ? root : `${root}${separator}`;
-  const isNewProjectFolder =
-    folder.startsWith(prefix) &&
-    folder.length > prefix.length &&
-    !folder.slice(prefix.length).includes(separator);
-  return isNewProjectFolder ? "local" : configured;
-}
-
-/** Worktree mode needs a repository: the project folder, or a folder the project tracks. */
-export function resolveSendEnvMode(input: {
-  readonly requestedEnvMode: ThreadEnvMode;
-  readonly isGitRepo: boolean;
-  readonly tracksGitRepositories?: boolean;
-}): ThreadEnvMode {
-  return input.isGitRepo || input.tracksGitRepositories === true ? input.requestedEnvMode : "local";
 }
 
 /**
@@ -277,6 +240,43 @@ export function mergeProjectDisabledSkills(
     else disabled.delete(name.toLowerCase());
   }
   return [...disabled.values()].sort();
+}
+
+/** New name-only projects use their checkout until the first thread, even when the default is worktree. */
+export function resolveNewThreadEnvMode(input: {
+  readonly projectSettings: ResolvedProjectSettings<ResolvedServerSettings>;
+  readonly workspaceRoot: string | null;
+  readonly newProjectsRoot: string | null | undefined;
+  readonly projectHasThreads: boolean;
+}): ThreadEnvMode {
+  const configured = input.projectSettings.settings.defaultThreadEnvMode;
+  if (
+    configured === "local" ||
+    input.projectHasThreads ||
+    input.projectSettings.sources.defaultThreadEnvMode !== "environment" ||
+    input.workspaceRoot === null ||
+    input.newProjectsRoot == null
+  ) {
+    return configured;
+  }
+  const root = normalizeProjectPathForComparison(input.newProjectsRoot);
+  const folder = normalizeProjectPathForComparison(input.workspaceRoot);
+  const separator = root.includes("\\") ? "\\" : "/";
+  const prefix = root.endsWith(separator) ? root : `${root}${separator}`;
+  const isNewProjectFolder =
+    folder.startsWith(prefix) &&
+    folder.length > prefix.length &&
+    !folder.slice(prefix.length).includes(separator);
+  return isNewProjectFolder ? "local" : configured;
+}
+
+/** Worktree mode needs a repository: the project folder, or a folder the project tracks. */
+export function resolveSendEnvMode(input: {
+  readonly requestedEnvMode: ThreadEnvMode;
+  readonly isGitRepo: boolean;
+  readonly tracksGitRepositories?: boolean;
+}): ThreadEnvMode {
+  return input.isGitRepo || input.tracksGitRepositories === true ? input.requestedEnvMode : "local";
 }
 
 export function clearProjectSettingsOverrides(
