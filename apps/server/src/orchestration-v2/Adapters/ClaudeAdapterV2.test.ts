@@ -7403,7 +7403,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     overrides?: Partial<
       Pick<
         ClaudeAdapterV2.ClaudeAgentSdkQuerySession,
-        "mcpServerStatus" | "readMcpResource" | "listPermissionRules"
+        "mcpServerStatus" | "readMcpResource" | "callMcpTool" | "listPermissionRules"
       >
     >,
     toolName = "mcp__probe_server__show_weather",
@@ -7549,6 +7549,49 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       assert.deepEqual(mcpRequests.at(-1), {
         tool: "mcp__probe_server__refresh_weather",
         arguments: {},
+      });
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
+  it.effect("returns a Claude MCP tool's failure to the app as an isError result", () =>
+    Effect.gen(function* () {
+      const { harness } = yield* runClaudeMcpAppToolTurn(MCP_APP_CAPABILITIES, {
+        callMcpTool: () =>
+          Effect.fail(
+            new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+              method: "callMcpTool",
+              cause: new Error(
+                "execution_failed: mcp_externally_shared_channel_restricted: Cannot send messages to externally shared (Slack Connect) channels.",
+              ),
+            }),
+          ),
+      });
+      const mcpApps = harness.runtime.mcpApps;
+      if (mcpApps === undefined) throw new Error("Claude runtime must expose MCP Apps.");
+      const result = yield* mcpApps.callTool({
+        providerThread: harness.providerThread,
+        server: "probe.server",
+        tool: "refresh_weather",
+        arguments: {},
+      });
+      assert.deepEqual(result, {
+        content: [
+          {
+            type: "text",
+            text: "execution_failed: mcp_externally_shared_channel_restricted: Cannot send messages to externally shared (Slack Connect) channels.",
+          },
+        ],
+        isError: true,
       });
     }).pipe(
       Effect.scoped,

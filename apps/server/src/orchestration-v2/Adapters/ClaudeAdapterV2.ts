@@ -1251,6 +1251,16 @@ function claudeMcpCallToolResult(
   };
 }
 
+function claudeMcpCallToolErrorResult(
+  cause: unknown,
+): ProviderAdapter.ProviderAdapterV2McpCallToolResult {
+  const text =
+    cause instanceof Error && cause.message.trim() !== ""
+      ? cause.message
+      : "The MCP tool call failed.";
+  return { content: [{ type: "text", text }], isError: true };
+}
+
 // Iterate Query itself: the raw generator's return() queues behind a pending CLI read and deadlocks interruption.
 export function claudeQueryMessages(queryRuntime: ClaudeQuery): AsyncIterable<SDKMessage, void> {
   return { [Symbol.asyncIterator]: () => queryRuntime };
@@ -15928,23 +15938,20 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   detail: `A Claude deny rule may cover ${tool}, so it was not called.`,
                 });
               }
-              return claudeMcpCallToolResult(
-                yield* liveQuery.query
-                  .callMcpTool({
-                    tool,
-                    arguments: call.arguments,
-                  })
-                  .pipe(
-                    Effect.mapError(
-                      (cause) =>
-                        new ProviderAdapter.ProviderAdapterProtocolError({
-                          driver: CLAUDE_PROVIDER,
-                          detail: "Claude MCP tool call failed.",
-                          cause,
-                        }),
-                    ),
+              return yield* liveQuery.query
+                .callMcpTool({
+                  tool,
+                  arguments: call.arguments,
+                })
+                .pipe(
+                  Effect.map(claudeMcpCallToolResult),
+                  // Claude rejects `mcp_call` with the server's own error text (e.g. Slack refusing a
+                  // Slack Connect channel). MCP reports tool failures as `isError` results, which the
+                  // app can show; a request error would reach it only as a generic failure.
+                  Effect.catch((error) =>
+                    Effect.succeed(claudeMcpCallToolErrorResult(error.cause)),
                   ),
-              );
+                );
             }),
             readResource: Effect.fn("ClaudeAdapterV2.readMcpResource")(function* (read) {
               const { liveQuery } = yield* mcpAppServerStatuses(read.providerThread, read.server);
