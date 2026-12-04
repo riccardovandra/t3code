@@ -85,6 +85,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.docsDeleteComment]: AuthOrchestrationOperateScope,
   [WS_METHODS.docsCloudImport]: AuthOrchestrationOperateScope,
   [WS_METHODS.docsCloudSendTo]: AuthOrchestrationOperateScope,
+  // Comms writes act as the user in Slack or Gmail through the hub's credentials.
+  [WS_METHODS.commsSend]: AuthOrchestrationOperateScope,
+  [WS_METHODS.commsSaveDraft]: AuthOrchestrationOperateScope,
+  [WS_METHODS.commsMarkRead]: AuthOrchestrationOperateScope,
   // Skills from a source may carry scripts every agent on the environment can
   // run, the same reach as adding an MCP server.
   [WS_METHODS.skillsInstall]: AuthProvidersManageScope,

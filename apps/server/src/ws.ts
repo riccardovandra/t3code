@@ -4,6 +4,7 @@ import * as DocCommentDelivery from "./docs/DocCommentDelivery.ts";
 import * as DocCommentsService from "./docs/DocCommentsService.ts";
 import * as DocsCloudImport from "./docs/DocsCloudImport.ts";
 import * as DocsCloudSendTo from "./docs/DocsCloudSendTo.ts";
+import * as CommsService from "./comms/CommsService.ts";
 import * as McpUpstreamClients from "./mcpHub/McpUpstreamClients.ts";
 import * as WorkspaceDocs from "./workspace/WorkspaceDocs.ts";
 import * as ProcessRunner from "./processRunner.ts";
@@ -774,6 +775,12 @@ export const FORK_RPC_METHODS = [
   WS_METHODS.docsCloudListImports,
   WS_METHODS.docsCloudImport,
   WS_METHODS.docsCloudSendTo,
+  WS_METHODS.commsSources,
+  WS_METHODS.commsConversations,
+  WS_METHODS.commsMessages,
+  WS_METHODS.commsSend,
+  WS_METHODS.commsSaveDraft,
+  WS_METHODS.commsMarkRead,
   WS_METHODS.skillsTrashList,
   WS_METHODS.skillsTrashRestore,
   WS_METHODS.skillsTrashDelete,
@@ -1628,6 +1635,22 @@ const layerDocsRpc = Layer.unwrap(
       ServerWsRpcGroup.toLayerHandler(WS_METHODS.docsCloudSendTo, (input) =>
         docsCloudSendTo.sendTo(input),
       ),
+    );
+  }),
+);
+
+const layerCommsRpc = Layer.unwrap(
+  Effect.gen(function* () {
+    const comms = yield* CommsService.CommsService;
+    return Layer.mergeAll(
+      ServerWsRpcGroup.toLayerHandler(WS_METHODS.commsSources, () => comms.sources),
+      ServerWsRpcGroup.toLayerHandler(WS_METHODS.commsConversations, (input) =>
+        comms.conversations(input),
+      ),
+      ServerWsRpcGroup.toLayerHandler(WS_METHODS.commsMessages, (input) => comms.messages(input)),
+      ServerWsRpcGroup.toLayerHandler(WS_METHODS.commsSend, (input) => comms.send(input)),
+      ServerWsRpcGroup.toLayerHandler(WS_METHODS.commsSaveDraft, (input) => comms.saveDraft(input)),
+      ServerWsRpcGroup.toLayerHandler(WS_METHODS.commsMarkRead, (input) => comms.markRead(input)),
     );
   }),
 );
@@ -4194,10 +4217,18 @@ export const layer = Layer.unwrap(
                   layerMcpServersRpc(mcpServers, mcpServerOAuth, secretRequests, url.value.origin),
                 ),
                 Layer.merge(layerDocsRpc),
+                Layer.merge(layerCommsRpc),
                 Layer.merge(layerSkillTrashRpc),
                 Layer.merge(layerSkillSourcesRpc),
                 Layer.merge(layerReleaseMirrorRpc),
                 Layer.merge(Layer.mergeAll(layerEnvFileRpc, layerChatCommandRpc)),
+                Layer.provide(
+                  CommsService.layer.pipe(
+                    Layer.provide(
+                      Layer.succeed(McpUpstreamClients.McpUpstreamClients, upstreamClients),
+                    ),
+                  ),
+                ),
                 Layer.provide(
                   DocsCloudSendTo.layer.pipe(
                     Layer.provide(
