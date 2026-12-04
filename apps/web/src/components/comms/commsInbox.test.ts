@@ -1,7 +1,7 @@
 import type { CommsConversation, CommsSource } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { mergeCommsInbox } from "./commsInbox";
+import { commsSourceHints, mergeCommsInbox } from "./commsInbox";
 
 const slack: CommsSource = { id: "slack-work", name: "slack-work", kind: "slack" };
 const gmail: CommsSource = {
@@ -53,5 +53,30 @@ describe("mergeCommsInbox", () => {
     ]);
     expect(inbox.unread).toEqual([]);
     expect(inbox.recent.map((entry) => entry.source.id)).toEqual([gmail.id]);
+  });
+});
+
+describe("commsSourceHints", () => {
+  it("names Gmail accounts by domain, by address when two share one, and Slack by server", () => {
+    const source = (id: string, kind: CommsSource["kind"], name = id): CommsSource => ({
+      id,
+      name,
+      kind,
+    });
+    expect(
+      Object.fromEntries(
+        commsSourceHints([
+          source("slack-bark", "slack"),
+          source("google:me@bark.example", "gmail"),
+          source("google:me@gmail.example", "gmail"),
+          source("google:you@gmail.example", "gmail"),
+        ]),
+      ),
+    ).toEqual({
+      "slack-bark": "bark",
+      "google:me@bark.example": "bark.example",
+      "google:me@gmail.example": "me@gmail.example",
+      "google:you@gmail.example": "you@gmail.example",
+    });
   });
 });

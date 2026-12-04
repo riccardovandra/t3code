@@ -54,3 +54,22 @@ export function mergeCommsInbox(feeds: ReadonlyArray<CommsInboxFeed>): CommsInbo
       .toSorted(newestFirst),
   };
 }
+
+const accountOf = (source: CommsSource) => source.id.slice(source.id.indexOf(":") + 1);
+
+/**
+ * A short name for each source's account, for rows in the merged list: a Gmail
+ * account's domain (its full address when two share one), a Slack server's name.
+ */
+export function commsSourceHints(sources: ReadonlyArray<CommsSource>): Map<string, string> {
+  const domainOf = (source: CommsSource) => accountOf(source).split("@").at(-1) ?? "";
+  const gmail = sources.filter((source) => source.kind === "gmail");
+  return new Map(
+    sources.map((source) => {
+      if (source.kind === "slack") return [source.id, source.name.replace(/^slack[-_ ]/i, "")];
+      const domain = domainOf(source);
+      const shared = gmail.filter((other) => domainOf(other) === domain).length > 1;
+      return [source.id, shared ? accountOf(source) : domain];
+    }),
+  );
+}

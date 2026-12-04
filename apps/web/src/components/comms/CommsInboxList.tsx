@@ -1,7 +1,9 @@
 import { LegendList } from "@legendapp/list/react";
 import { T, useGT } from "gt-react";
 
-import type { CommsInbox, CommsInboxEntry } from "./commsInbox";
+import type { CommsSource } from "@t3tools/contracts";
+
+import { type CommsInbox, type CommsInboxEntry, commsSourceHints } from "./commsInbox";
 import { ConversationRow } from "./CommsConversationList";
 
 type Row =
@@ -16,11 +18,13 @@ const rowKey = (row: Row) =>
 /** The All view's list: Unread, then Recent, each row marked with its source kind. */
 export function CommsInboxList(props: {
   readonly inbox: CommsInbox;
+  readonly sources: ReadonlyArray<CommsSource>;
   /** Some sources have not answered yet, so an empty list is not final. */
   readonly pending: boolean;
   readonly onSelect: (entry: CommsInboxEntry) => void;
 }) {
   const gt = useGT();
+  const hints = commsSourceHints(props.sources);
   const sections = [
     { key: "unread", title: gt("Unread"), entries: props.inbox.unread },
     {
@@ -66,6 +70,7 @@ export function CommsInboxList(props: {
               conversation={item.entry.conversation}
               selected={false}
               tag={tags[item.entry.source.kind]}
+              hint={hints.get(item.entry.source.id)}
               onSelect={() => props.onSelect(item.entry)}
             />
           )

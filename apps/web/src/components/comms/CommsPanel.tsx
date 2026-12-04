@@ -170,6 +170,7 @@ function CommsAllView(props: {
           ))}
           <CommsInboxList
             inbox={inbox}
+            sources={props.sources}
             pending={loading.length > 0}
             onSelect={(entry) =>
               props.onNavigate({ sourceId: entry.source.id, conversationId: entry.conversation.id })

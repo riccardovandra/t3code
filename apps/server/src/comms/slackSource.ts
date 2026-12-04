@@ -27,8 +27,9 @@ const DIRECT_TYPES = "im,mpim";
 const PAGE_LIMIT = "50";
 const THREAD_LIMIT = "200";
 // With a user token (xoxp) the server scans channels one by one and can take
-// minutes, so the list shows without unread counts rather than waiting.
-const UNREADS_TIMEOUT = "20 seconds";
+// minutes, so the list shows without unread counts rather than waiting. The bound
+// stays under the web client's 15 s slow-request warning, which this poll must not trip.
+const UNREADS_TIMEOUT = "10 seconds";
 const MAX_USER_LOOKUPS = 20;
 
 /** Slack timestamps (`1796374683.685249`) are seconds since the epoch. */

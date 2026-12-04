@@ -167,6 +167,8 @@ export function ConversationRow(props: {
     readonly title: string;
     readonly variant: "info" | "success";
   };
+  /** Which account the row is in, for merged lists across several sources. */
+  readonly hint?: string | undefined;
 }) {
   const { conversation } = props;
   const unread = conversation.unreadCount > 0;
@@ -197,8 +199,12 @@ export function ConversationRow(props: {
         </span>
         {unread ? <Badge size="sm">{conversation.unreadCount}</Badge> : null}
       </span>
-      {conversation.preview ? (
-        <span className="truncate text-2xs text-muted-foreground">{conversation.preview}</span>
+      {props.hint || conversation.preview ? (
+        <span className="truncate text-2xs text-muted-foreground">
+          {props.hint ? <span className="font-medium">{props.hint}</span> : null}
+          {props.hint && conversation.preview ? " · " : null}
+          {conversation.preview}
+        </span>
       ) : null}
     </button>
   );

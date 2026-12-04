@@ -20,8 +20,9 @@ import { callToolText as callTool, type CommsSourceAdapterFactory } from "./sour
 
 const PAGE_SIZE = 30;
 const MARK_READ_SCAN = 50;
-// Each source bounds its own unread search so a slow one never holds up the rest.
-const UNREAD_TIMEOUT = "20 seconds";
+// Each source bounds its own unread search so a slow one never holds up the rest,
+// and under the web client's 15 s slow-request warning.
+const UNREAD_TIMEOUT = "10 seconds";
 
 export const GOOGLE_SIGN_IN_NEEDED =
   "Google sign-in has expired for this account. Sign in again through the Google MCP server (an agent can run its start_google_auth tool), then refresh.";
