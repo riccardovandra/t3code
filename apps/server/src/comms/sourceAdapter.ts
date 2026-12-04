@@ -35,8 +35,15 @@ export interface CommsSourceAdapter {
   readonly markRead: (input: CommsMarkReadInput) => Effect.Effect<void, CommsError>;
 }
 
+/** Lives as long as the server, one per source; adapters are rebuilt per request. */
+export interface CommsSourceCache {
+  /** Person ids to display names, filled as messages name them. */
+  readonly userNames: Map<string, string>;
+}
+
 export type CommsSourceAdapterFactory = (
   session: McpUpstreamClients.McpUpstreamSession,
+  cache: CommsSourceCache,
 ) => CommsSourceAdapter;
 
 export const commsUpstreamError = (error: McpUpstreamClients.McpUpstreamError): CommsError => {

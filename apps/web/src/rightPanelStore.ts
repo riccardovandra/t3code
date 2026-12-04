@@ -231,6 +231,8 @@ interface RightPanelStoreState {
     automatic?: boolean,
   ) => void;
   selectComms: (ref: ScopedThreadRef, location: CommsLocation) => void;
+  /** Where Comms was last, in any thread; a newly opened Comms tab starts there. */
+  lastCommsLocation: CommsLocation;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
   openThread: (ref: ScopedThreadRef, threadId: ThreadId) => void;
   openLinkedThread: (ref: ScopedThreadRef, target: LinkedThreadTarget) => void;
@@ -326,6 +328,15 @@ const DEFAULT_THREAD_PANEL_VISIBILITY: ThreadPanelVisibility = {
   inlineOpen: true,
   popoverOpen: false,
 };
+
+/** Comms reopens where it was last; every other singleton opens fresh. */
+const openedSurface = (
+  kind: Parameters<typeof singletonSurface>[0],
+  lastCommsLocation: CommsLocation | undefined,
+): RightPanelSurface =>
+  kind === "comms"
+    ? { id: "comms", kind, ...commsLocation(lastCommsLocation ?? {}) }
+    : singletonSurface(kind);
 
 const singletonSurface = (
   kind: Exclude<
@@ -860,6 +871,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
   persist(
     (set, get) => ({
       byThreadKey: {},
+      lastCommsLocation: {},
       pendingMaximizeThreadKey: null,
       requestMaximize: (ref) => set({ pendingMaximizeThreadKey: scopedThreadKey(ref) }),
       consumeMaximizeRequest: (ref) => {
@@ -929,7 +941,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               const existing = current.surfaces.find((surface) => surface.kind === "preview");
               return upsertSurface(current, existing ?? browserSurface(null));
             }
-            return upsertSurface(current, singletonSurface(kind));
+            return upsertSurface(current, openedSurface(kind, state.lastCommsLocation));
           }),
         ),
       selectDocsCloud: (ref, cloudPath, automatic = false) =>
@@ -948,8 +960,8 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           }),
         ),
       selectComms: (ref, location) =>
-        set((state) =>
-          userAction(state, scopedThreadKey(ref), (current) => ({
+        set((state) => ({
+          ...userAction(state, scopedThreadKey(ref), (current) => ({
             ...current,
             surfaces: current.surfaces.map((surface) =>
               surface.kind === "comms"
@@ -957,7 +969,8 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 : surface,
             ),
           })),
-        ),
+          lastCommsLocation: commsLocation(location),
+        })),
       openDevice: (ref, target, automatic = false) =>
         set((state) =>
           (automatic ? automaticUpdate : userAction)(state, scopedThreadKey(ref), (current) => {
@@ -1463,7 +1476,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               const existing = current.surfaces.find((surface) => surface.kind === "preview");
               return upsertSurface(current, existing ?? browserSurface(null));
             }
-            return upsertSurface(current, singletonSurface(kind));
+            return upsertSurface(current, openedSurface(kind, state.lastCommsLocation));
           }),
         ),
       setThreadPanelOpen: (ref, presentation, open) =>
@@ -1533,6 +1546,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 ],
           ),
         ),
+        lastCommsLocation: commsLocation(state.lastCommsLocation),
         threadPanelVisibilityByThreadKey: Object.fromEntries(
           Object.entries(state.threadPanelVisibilityByThreadKey).flatMap(
             ([threadKey, visibility]) =>

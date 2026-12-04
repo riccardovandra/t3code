@@ -30,6 +30,7 @@ import { makeSlackSource } from "./slackSource.ts";
 import {
   type CommsSourceAdapter,
   type CommsSourceAdapterFactory,
+  type CommsSourceCache,
   commsUpstreamError,
 } from "./sourceAdapter.ts";
 
@@ -75,6 +76,15 @@ export class CommsService extends Context.Service<
 const make = Effect.gen(function* () {
   const registry = yield* McpServerRegistry.McpServerRegistry;
   const clients = yield* McpUpstreamClients.McpUpstreamClients;
+  const caches = new Map<string, CommsSourceCache>();
+  const cacheFor = (sourceId: string): CommsSourceCache => {
+    let cache = caches.get(sourceId);
+    if (!cache) {
+      cache = { userNames: new Map() };
+      caches.set(sourceId, cache);
+    }
+    return cache;
+  };
 
   const listSources = registry.list.pipe(
     Effect.mapError((cause) => new CommsError({ reason: "unavailable", detail: cause.message })),
@@ -86,7 +96,7 @@ const make = Effect.gen(function* () {
     const factory = source && ADAPTERS[source.kind];
     if (!source || !factory) return yield* new CommsError({ reason: "not_found" });
     const session = yield* clients.open(source.id).pipe(Effect.mapError(commsUpstreamError));
-    return factory(session);
+    return factory(session, cacheFor(source.id));
   });
 
   const withAdapter =

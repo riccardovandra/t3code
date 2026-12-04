@@ -24,6 +24,7 @@ beforeEach(() => {
   useClosedViewStore.setState({ entries: [] });
   useRightPanelStore.setState({
     byThreadKey: {},
+    lastCommsLocation: {},
     threadPanelVisibilityByThreadKey: {},
     userActionRevisionByThreadKey: {},
     closeRevisionByThreadKey: {},
@@ -85,6 +86,20 @@ describe("rightPanelStore", () => {
       activeSurfaceId: "comms",
       surfaces: [{ id: "comms", kind: "comms", ...location }],
     });
+  });
+
+  it("opens a new Comms tab where Comms was last, in this thread or another", () => {
+    const store = useRightPanelStore.getState();
+    store.open(refA, "comms");
+    store.selectComms(refA, { sourceId: "slack-work", conversationId: "C1" });
+    store.closeSurface(refA, "comms");
+    store.open(refA, "comms");
+    store.open(refB, "comms");
+    for (const ref of [refA, refB]) {
+      expect(useRightPanelStore.getState().byThreadKey[scopedThreadKey(ref)]?.surfaces).toEqual([
+        { id: "comms", kind: "comms", sourceId: "slack-work", conversationId: "C1" },
+      ]);
+    }
   });
 
   it("drops a saved Comms thread or conversation whose parent is missing", () => {

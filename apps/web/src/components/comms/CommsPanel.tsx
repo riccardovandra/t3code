@@ -72,6 +72,22 @@ export function CommsPanel(props: {
   );
 }
 
+/** Unread counts onto the listed conversations, plus unread ones the list left out. */
+function withUnreadCounts(
+  listed: ReadonlyArray<CommsConversation>,
+  unread: ReadonlyArray<CommsConversation>,
+): Array<CommsConversation> {
+  const unreadById = new Map(unread.map((conversation) => [conversation.id, conversation]));
+  const merged = listed.map((conversation) => {
+    const counted = unreadById.get(conversation.id);
+    unreadById.delete(conversation.id);
+    return counted
+      ? { ...conversation, unreadCount: counted.unreadCount, lastActivity: counted.lastActivity }
+      : conversation;
+  });
+  return [...merged, ...unreadById.values()];
+}
+
 function CommsSourceView(props: {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId | null;
@@ -86,7 +102,19 @@ function CommsSourceView(props: {
   const conversationsQuery = useEnvironmentQuery(
     serverEnvironment.commsConversations({ environmentId, input: { sourceId: source.id } }),
   );
-  const conversations = conversationsQuery.data?.conversations ?? [];
+  // The unread scan can take seconds, so the list shows first and counts fill in after.
+  const unreadQuery = useEnvironmentQuery(
+    serverEnvironment.commsConversations({
+      environmentId,
+      input: { sourceId: source.id, unread: true },
+    }),
+  );
+  const conversations = withUnreadCounts(
+    conversationsQuery.data?.conversations ?? [],
+    unreadQuery.data?.conversations ?? [],
+  );
+  const unreadState =
+    unreadQuery.data === null ? "checking" : unreadQuery.data.unreadKnown ? "known" : "unknown";
   // A conversation found by search is not in the first page, so the pick itself is kept.
   const [picked, setPicked] = useState<CommsConversation | null>(null);
   const conversation =
@@ -115,6 +143,7 @@ function CommsSourceView(props: {
 
   const refreshAll = () => {
     conversationsQuery.refresh();
+    unreadQuery.refresh();
     if (conversation) latestQuery.refresh();
     if (location.threadId) threadQuery.refresh();
   };
@@ -139,7 +168,7 @@ function CommsSourceView(props: {
       environmentId,
       input: { sourceId: source.id, conversationId, upToMessageId },
     }).then((result) => {
-      if (result._tag === "Success") conversationsQuery.refresh();
+      if (result._tag === "Success") unreadQuery.refresh();
     });
   });
   const unread = (conversation?.unreadCount ?? 0) > 0;
@@ -224,7 +253,7 @@ function CommsSourceView(props: {
               environmentId={environmentId}
               sourceId={source.id}
               conversations={conversations}
-              unreadKnown={conversationsQuery.data.unreadKnown}
+              unreadState={unreadState}
               selectedId={conversation?.id}
               onSelect={select}
             />

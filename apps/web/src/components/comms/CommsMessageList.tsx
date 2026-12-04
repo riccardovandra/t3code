@@ -210,6 +210,14 @@ function MessageRow(
             >
               {part.text}
             </a>
+          ) : part.mention ? (
+            <span key={part.start} className="font-medium text-info-foreground">
+              {part.text}
+            </span>
+          ) : part.strong ? (
+            <strong key={part.start} className="font-semibold">
+              {part.text}
+            </strong>
           ) : (
             <Fragment key={part.start}>{part.text}</Fragment>
           ),

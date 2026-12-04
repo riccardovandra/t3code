@@ -4,7 +4,7 @@ import * as NodeFS from "node:fs";
 import { assert, describe, it } from "@effect/vitest";
 
 import { csvCursor, parseCsv, parseCsvRows } from "./slackCsv.ts";
-import { toConversations, toMessages } from "./slackSource.ts";
+import { toConversations, toMessages, withoutViewer } from "./slackSource.ts";
 
 const fixture = (name: string) =>
   NodeFS.readFileSync(new URL(`./fixtures/${name}.csv`, import.meta.url), "utf8");
@@ -49,21 +49,40 @@ describe("slack mapping", () => {
     assert.strictEqual(nextCursor, "bmV4dF90czoxNzk2MzQ1NTk3MTY2NjE5");
   });
 
-  it("merges unread counts into the channel list and names DMs by person", () => {
+  it("merges unread counts into the DM list and names DMs by person", () => {
     const conversations = toConversations(
-      fixture("channels_list"),
+      fixture("channels_list_direct"),
       fixture("conversations_unreads"),
     );
     assert.deepStrictEqual(
       conversations.map((c) => [c.id, c.name, c.kind, c.unreadCount]),
       [
-        ["C0700000001", "alex, sam, jo", "group", 0],
-        ["C0700000002", "#client-acme", "channel", 3],
         ["D0700000003", "Sam Rivera", "dm", 0],
-        ["C0700000004", "#announcements", "channel", 0],
+        ["C0700000005", "CRM rollout", "group", 0],
+        ["C0700000006", "Riley Moss, Alex Kim, Sam Rivera", "group", 0],
+        ["C0700000007", "Riley Moss, Jo Park", "group", 0],
+        ["C0700000002", "#client-acme", "channel", 3],
         ["D0700000009", "lee", "dm", 1],
       ],
     );
-    assert.strictEqual(conversations[1]!.lastActivity, "2026-12-04T07:35:43.449Z");
+    assert.strictEqual(conversations[4]!.lastActivity, "2026-12-04T07:35:43.449Z");
+  });
+
+  it("leaves the viewer out of group DM names only when every group shares them", () => {
+    const group = (id: string, name: string) =>
+      ({ id, name, kind: "group", unreadCount: 0, lastActivity: null, preview: null }) as const;
+    const named = [
+      group("C1", "Me Myself, Alex Kim, Jo Park"),
+      group("C2", "Me Myself, Sam Rivera"),
+      group("C3", "CRM rollout"),
+    ];
+    assert.deepStrictEqual(
+      withoutViewer(named).map((c) => c.name),
+      ["Alex Kim, Jo Park", "Sam Rivera", "CRM rollout"],
+    );
+    assert.deepStrictEqual(
+      withoutViewer(named.slice(0, 1)).map((c) => c.name),
+      ["Me Myself, Alex Kim, Jo Park"],
+    );
   });
 });

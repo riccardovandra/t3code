@@ -1,4 +1,5 @@
 import type { CommsConversation, EnvironmentId, McpServerId } from "@t3tools/contracts";
+import { LegendList } from "@legendapp/list/react";
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
@@ -9,28 +10,32 @@ import { serverEnvironment } from "../../state/server";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 
-interface Section {
-  readonly key: string;
-  readonly title: string;
-  readonly conversations: ReadonlyArray<CommsConversation>;
-}
+type Row =
+  | { readonly type: "header"; readonly key: string; readonly title: string }
+  | { readonly type: "conversation"; readonly conversation: CommsConversation };
 
 const byLatest = (a: CommsConversation, b: CommsConversation) =>
   (b.lastActivity ?? "").localeCompare(a.lastActivity ?? "");
 
-function groupConversations(
+/** Unread first, then channels, then direct and group messages, as one flat list of rows. */
+function conversationRows(
   conversations: ReadonlyArray<CommsConversation>,
   filter: string,
   titles: { unread: string; channels: string; direct: string },
-): Array<Section> {
+): Array<Row> {
   const query = filter.trim().toLowerCase();
   const shown = query
     ? conversations.filter((conversation) => conversation.name.toLowerCase().includes(query))
     : conversations;
-  const unread = shown.filter((conversation) => conversation.unreadCount > 0).toSorted(byLatest);
   const read = shown.filter((conversation) => conversation.unreadCount === 0);
-  const sections: Array<Section> = [
-    { key: "unread", title: titles.unread, conversations: unread },
+  const sections = [
+    {
+      key: "unread",
+      title: titles.unread,
+      conversations: shown
+        .filter((conversation) => conversation.unreadCount > 0)
+        .toSorted(byLatest),
+    },
     {
       key: "channels",
       title: titles.channels,
@@ -42,14 +47,26 @@ function groupConversations(
       conversations: read.filter((conversation) => conversation.kind !== "channel"),
     },
   ];
-  return sections.filter((section) => section.conversations.length > 0);
+  return sections.flatMap((section): Array<Row> =>
+    section.conversations.length === 0
+      ? []
+      : [
+          { type: "header", key: section.key, title: section.title },
+          ...section.conversations.map((conversation): Row => ({
+            type: "conversation",
+            conversation,
+          })),
+        ],
+  );
 }
+
+const rowKey = (row: Row) => (row.type === "header" ? `header:${row.key}` : row.conversation.id);
 
 export function CommsConversationList(props: {
   readonly environmentId: EnvironmentId;
   readonly sourceId: McpServerId;
   readonly conversations: ReadonlyArray<CommsConversation>;
-  readonly unreadKnown: boolean;
+  readonly unreadState: "checking" | "known" | "unknown";
   readonly selectedId: string | undefined;
   readonly onSelect: (conversation: CommsConversation) => void;
 }) {
@@ -69,7 +86,7 @@ export function CommsConversationList(props: {
   const found = (search.data?.conversations ?? []).filter(
     (conversation) => !known.has(conversation.id),
   );
-  const sections = groupConversations([...props.conversations, ...found], filter, {
+  const rows = conversationRows([...props.conversations, ...found], filter, {
     unread: gt("Unread"),
     channels: gt("Channels"),
     direct: gt("Direct messages"),
@@ -86,57 +103,73 @@ export function CommsConversationList(props: {
           onChange={(event) => setFilter(event.target.value)}
         />
       </div>
-      {!props.unreadKnown ? (
+      {props.unreadState === "unknown" ? (
         <p className="px-3 pb-1 text-2xs text-muted-foreground">
           <T>Unread counts are not available for this workspace right now.</T>
         </p>
+      ) : props.unreadState === "checking" ? (
+        <p className="px-3 pb-1 text-2xs text-muted-foreground">
+          <T>Checking for unread messages…</T>
+        </p>
       ) : null}
-      <nav aria-label={gt("Conversations")} className="min-h-0 flex-1 overflow-y-auto pb-2">
-        {sections.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-muted-foreground">
-            {search.isPending ? <T>Searching…</T> : <T>No conversations match.</T>}
-          </p>
-        ) : null}
-        {sections.map((section) => (
-          <section key={section.key} aria-label={section.title}>
-            <h3 className="px-3 pt-2 pb-1 text-3xs font-medium tracking-wide text-muted-foreground uppercase">
-              {section.title}
-            </h3>
-            <ul>
-              {section.conversations.map((conversation) => {
-                const selected = conversation.id === props.selectedId;
-                const unread = conversation.unreadCount > 0;
-                return (
-                  <li key={conversation.id}>
-                    <button
-                      type="button"
-                      aria-current={selected ? "true" : undefined}
-                      onClick={() => props.onSelect(conversation)}
-                      className={cn(
-                        "flex w-full min-w-0 flex-col gap-0.5 border-l-2 border-transparent px-3 py-1.5 text-left text-xs hover:bg-accent/60",
-                        selected && "border-primary bg-accent text-accent-foreground",
-                        unread ? "text-foreground" : "text-muted-foreground",
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center justify-between gap-2">
-                        <span className={cn("truncate", unread && "font-semibold")}>
-                          {conversation.name}
-                        </span>
-                        {unread ? <Badge size="sm">{conversation.unreadCount}</Badge> : null}
-                      </span>
-                      {conversation.preview ? (
-                        <span className="truncate text-2xs text-muted-foreground">
-                          {conversation.preview}
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+      {rows.length === 0 ? (
+        <p className="px-3 py-2 text-xs text-muted-foreground">
+          {search.isPending ? <T>Searching…</T> : <T>No conversations match.</T>}
+        </p>
+      ) : null}
+      <nav aria-label={gt("Conversations")} className="flex min-h-0 flex-1 flex-col">
+        {/* Large workspaces list about a thousand channels; only the rows in view are mounted. */}
+        <LegendList<Row>
+          data={rows}
+          keyExtractor={rowKey}
+          extraData={props.selectedId}
+          estimatedItemSize={30}
+          drawDistance={300}
+          className="min-h-0 flex-1 overscroll-contain pb-2"
+          renderItem={({ item }) =>
+            item.type === "header" ? (
+              <h3 className="px-3 pt-2 pb-1 text-3xs font-medium tracking-wide text-muted-foreground uppercase">
+                {item.title}
+              </h3>
+            ) : (
+              <ConversationRow
+                conversation={item.conversation}
+                selected={item.conversation.id === props.selectedId}
+                onSelect={props.onSelect}
+              />
+            )
+          }
+        />
       </nav>
     </div>
+  );
+}
+
+function ConversationRow(props: {
+  readonly conversation: CommsConversation;
+  readonly selected: boolean;
+  readonly onSelect: (conversation: CommsConversation) => void;
+}) {
+  const { conversation } = props;
+  const unread = conversation.unreadCount > 0;
+  return (
+    <button
+      type="button"
+      aria-current={props.selected ? "true" : undefined}
+      onClick={() => props.onSelect(conversation)}
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-0.5 border-l-2 border-transparent px-3 py-1.5 text-left text-xs hover:bg-accent/60",
+        props.selected && "border-primary bg-accent text-accent-foreground",
+        unread ? "text-foreground" : "text-muted-foreground",
+      )}
+    >
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className={cn("truncate", unread && "font-semibold")}>{conversation.name}</span>
+        {unread ? <Badge size="sm">{conversation.unreadCount}</Badge> : null}
+      </span>
+      {conversation.preview ? (
+        <span className="truncate text-2xs text-muted-foreground">{conversation.preview}</span>
+      ) : null}
+    </button>
   );
 }

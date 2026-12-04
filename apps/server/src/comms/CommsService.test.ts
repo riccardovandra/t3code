@@ -46,8 +46,10 @@ const SLACK_TOOLS = [
   "conversations_mark",
 ];
 
-const TOOL_OUTPUT: Record<string, string> = {
-  channels_list: fixture("channels_list"),
+const TOOL_OUTPUT: Record<string, string | ((args: Record<string, unknown>) => string)> = {
+  channels_list: (args) =>
+    fixture(args["channel_types"] === "im,mpim" ? "channels_list_direct" : "channels_list"),
+  users_search: fixture("users_search"),
   conversations_unreads: fixture("conversations_unreads"),
   conversations_history: fixture("conversations_history"),
   conversations_replies: fixture("conversations_replies"),
@@ -88,7 +90,9 @@ const makeHub = (
                   if (options.toolError) {
                     return { isError: true, content: [{ type: "text", text: options.toolError }] };
                   }
-                  return { content: [{ type: "text", text: TOOL_OUTPUT[call.name] ?? "" }] };
+                  const output = TOOL_OUTPUT[call.name] ?? "";
+                  const text = typeof output === "function" ? output(call.arguments) : output;
+                  return { content: [{ type: "text", text }] };
                 }),
             };
           }),
@@ -124,20 +128,49 @@ describe("CommsService", () => {
     assert.deepStrictEqual(sources, [{ id: "slack-work", name: "slack-work", kind: "slack" }]);
   });
 
-  it.effect("reads conversations with unread counts", () => {
+  it.effect("lists channels and DMs apart, then unread conversations on their own", () => {
     const hub = makeHub();
     return Effect.gen(function* () {
-      const result = yield* (yield* comms).conversations({ sourceId: slackWork.id });
-      assert.isTrue(result.unreadKnown);
+      const service = yield* comms;
+      const list = yield* service.conversations({ sourceId: slackWork.id });
+      assert.isFalse(list.unreadKnown);
       assert.deepStrictEqual(
-        result.conversations.filter((c) => c.unreadCount > 0).map((c) => c.id),
-        ["C0700000002", "D0700000009"],
+        list.conversations.map((c) => [c.id, c.name, c.kind]),
+        [
+          ["C0700000002", "#client-acme", "channel"],
+          ["C0700000004", "#announcements", "channel"],
+          ["D0700000003", "Sam Rivera", "dm"],
+          ["C0700000005", "CRM rollout", "group"],
+          ["C0700000006", "Alex Kim, Sam Rivera", "group"],
+          ["C0700000007", "Jo Park", "group"],
+        ],
       );
-      assert.deepStrictEqual(hub.opened, ["slack-work"]);
+      assert.deepStrictEqual(
+        hub.calls.map((call) => call.arguments["channel_types"]),
+        ["public_channel,private_channel", "im,mpim"],
+      );
+      const unread = yield* service.conversations({ sourceId: slackWork.id, unread: true });
+      assert.isTrue(unread.unreadKnown);
+      assert.deepStrictEqual(
+        unread.conversations.map((c) => [c.id, c.unreadCount]),
+        [
+          ["C0700000002", 3],
+          ["D0700000009", 1],
+        ],
+      );
+      assert.deepStrictEqual(hub.opened, ["slack-work", "slack-work"]);
     }).pipe(Effect.provide(makeLayer([slackWork], hub)));
   });
 
-  it.effect("searches conversations by name without the unread scan", () => {
+  it.effect("answers no unread counts when the unread scan fails", () => {
+    const hub = makeHub({ toolError: "timeout" });
+    return Effect.gen(function* () {
+      const unread = yield* (yield* comms).conversations({ sourceId: slackWork.id, unread: true });
+      assert.deepStrictEqual(unread, { conversations: [], unreadKnown: false });
+    }).pipe(Effect.provide(makeLayer([slackWork], hub)));
+  });
+
+  it.effect("searches channels and DMs by name", () => {
     const hub = makeHub();
     return Effect.gen(function* () {
       const result = yield* (yield* comms).conversations({
@@ -148,13 +181,30 @@ describe("CommsService", () => {
       assert.deepStrictEqual(hub.calls, [
         {
           name: "channels_list",
-          arguments: {
-            channel_types: "public_channel,private_channel,im,mpim",
-            limit: 999,
-            query: "acme",
-          },
+          arguments: { channel_types: "public_channel,private_channel", limit: 999, query: "acme" },
+        },
+        {
+          name: "channels_list",
+          arguments: { channel_types: "im,mpim", limit: 999, query: "acme" },
         },
       ]);
+    }).pipe(Effect.provide(makeLayer([slackWork], hub)));
+  });
+
+  it.effect("names mentioned people, looking each one up once per source", () => {
+    const hub = makeHub();
+    return Effect.gen(function* () {
+      const service = yield* comms;
+      const read = service.messages({ sourceId: slackWork.id, conversationId: "C0700000002" });
+      const first = yield* read;
+      yield* read;
+      const text = first.messages.at(-1)!.text;
+      assert.isTrue(text.startsWith("<@U0900000001|Lee Park>,"));
+      assert.include(text, "Sam O'Neil agrees.\n[file: backlog.png]");
+      assert.deepStrictEqual(
+        hub.calls.filter((call) => call.name === "users_search"),
+        [{ name: "users_search", arguments: { query: "U0900000001", limit: 1 } }],
+      );
     }).pipe(Effect.provide(makeLayer([slackWork], hub)));
   });
 
@@ -179,6 +229,7 @@ describe("CommsService", () => {
           arguments: { channel_id: "C0700000002", thread_ts: "1796374683.685249", limit: "200" },
         },
         { name: "conversations_history", arguments: { channel_id: "C0700000002", cursor: "abc" } },
+        { name: "users_search", arguments: { query: "U0900000001", limit: 1 } },
       ]);
     }).pipe(Effect.provide(makeLayer([slackWork], hub)));
   });

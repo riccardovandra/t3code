@@ -58,12 +58,17 @@ export const CommsConversationsInput = Schema.Struct({
   sourceId: McpServerId,
   /** Find conversations by name beyond the first page. Results carry no unread counts. */
   query: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
+  /**
+   * Only the conversations with unread messages, with their counts. Sources can be
+   * slow to scan, so clients load this beside the plain list rather than before it.
+   */
+  unread: Schema.optional(Schema.Boolean),
 });
 export type CommsConversationsInput = typeof CommsConversationsInput.Type;
 
 export const CommsConversationsResult = Schema.Struct({
   conversations: Schema.Array(CommsConversation),
-  /** False when the source could not report unread counts in time; every count is then 0. */
+  /** True only on an `unread` request the source answered in time; otherwise every count is 0. */
   unreadKnown: Schema.Boolean,
 });
 export type CommsConversationsResult = typeof CommsConversationsResult.Type;
