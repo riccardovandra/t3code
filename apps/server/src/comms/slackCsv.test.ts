@@ -1,3 +1,4 @@
+// @effect-diagnostics-next-line nodeBuiltinImport:off - reads CSV fixtures synchronously at module load.
 import * as NodeFS from "node:fs";
 
 import { assert, describe, it } from "@effect/vitest";

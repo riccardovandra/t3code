@@ -10,6 +10,7 @@ import {
   type CommsConversationKind,
   type CommsMessage,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { type CsvRecord, csvCursor, parseCsv } from "./slackCsv.ts";
@@ -30,7 +31,9 @@ const UNREADS_TIMEOUT = "15 seconds";
 /** Slack timestamps (`1796374683.685249`) are seconds since the epoch. */
 const tsToIso = (ts: string): string | null => {
   const seconds = Number(ts);
-  return ts && Number.isFinite(seconds) ? new Date(seconds * 1000).toISOString() : null;
+  return ts && Number.isFinite(seconds)
+    ? DateTime.formatIso(DateTime.makeUnsafe(seconds * 1000))
+    : null;
 };
 
 const conversationKind = (id: string, name: string, type = ""): CommsConversationKind => {
