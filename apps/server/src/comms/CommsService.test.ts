@@ -1,5 +1,10 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off - reads CSV fixtures synchronously at module load.
+// @effect-diagnostics-next-line nodeBuiltinImport:off - reads fixtures and lays out credential dirs synchronously.
 import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+// @effect-diagnostics-next-line nodeBuiltinImport:off - temp credential dirs for account discovery.
+import * as NodePath from "node:path";
+
+import * as NodeServices from "@effect/platform-node/NodeServices";
 
 import { assert, describe, it } from "@effect/vitest";
 import type { McpServerEntry, McpServerId } from "@t3tools/contracts";
@@ -9,12 +14,19 @@ import * as Layer from "effect/Layer";
 import * as McpServerRegistry from "../mcpHub/McpServerRegistry.ts";
 import * as McpUpstreamClients from "../mcpHub/McpUpstreamClients.ts";
 import * as CommsService from "./CommsService.ts";
+import { GOOGLE_SIGN_IN_NEEDED } from "./gmailSource.ts";
 import { SLACK_SEND_DISABLED } from "./slackSource.ts";
 
-const fixture = (name: string) =>
-  NodeFS.readFileSync(new URL(`./fixtures/${name}.csv`, import.meta.url), "utf8");
+const fixture = (name: string, extension = "csv") =>
+  NodeFS.readFileSync(new URL(`./fixtures/${name}.${extension}`, import.meta.url), "utf8");
 
-const stdio = (id: string, name: string, args: Array<string>, enabled = true) =>
+const stdio = (
+  id: string,
+  name: string,
+  args: Array<string>,
+  enabled = true,
+  env: Record<string, string> = {},
+) =>
   ({
     id,
     name,
@@ -23,7 +35,7 @@ const stdio = (id: string, name: string, args: Array<string>, enabled = true) =>
       type: "stdio",
       command: "/home/me/.local/share/ai-tools/run.sh",
       args,
-      env: {},
+      env,
       secretEnv: [],
     },
     auth: { type: "none" },
@@ -46,6 +58,34 @@ const SLACK_TOOLS = [
   "conversations_mark",
 ];
 
+/** A credentials dir holding `<email>.json` files (contents never read) and workspace-mcp's own state file. */
+const credentialsDir = (emails: Array<string>) => {
+  const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "comms-google-"));
+  for (const email of emails) NodeFS.writeFileSync(NodePath.join(dir, `${email}.json`), "{}");
+  NodeFS.writeFileSync(NodePath.join(dir, "oauth_states.json"), "{}");
+  return dir;
+};
+
+const GOOGLE_ARGS = [
+  "google",
+  "GOOGLE_OAUTH_CLIENT_SECRET",
+  "--",
+  "/home/me/.local/bin/uvx",
+  "--offline",
+  "--from",
+  "workspace-mcp==2.1.0",
+  "workspace-mcp",
+  "--tools",
+  "gmail",
+  "drive",
+];
+const ME = "sam@me.example";
+const google = stdio("google", "google", GOOGLE_ARGS, true, {
+  WORKSPACE_MCP_CREDENTIALS_DIR: credentialsDir([ME, "other@me.example"]),
+});
+const gmailId = `google:${ME}`;
+const THREAD_ID = "1a1e86ba18db921a";
+
 const TOOL_OUTPUT: Record<string, string | ((args: Record<string, unknown>) => string)> = {
   channels_list: (args) =>
     fixture(args["channel_types"] === "im,mpim" ? "channels_list_direct" : "channels_list"),
@@ -54,6 +94,11 @@ const TOOL_OUTPUT: Record<string, string | ((args: Record<string, unknown>) => s
   conversations_history: fixture("conversations_history"),
   conversations_replies: fixture("conversations_replies"),
   conversations_mark: "Marked as read",
+  search_gmail_messages: fixture("search_gmail_messages", "txt"),
+  get_gmail_thread_content: fixture("get_gmail_thread_content", "txt"),
+  send_gmail_message: "Email sent! Message ID: 19a0000000000001",
+  draft_gmail_message: "Draft created! Draft ID: r-123456789",
+  modify_gmail_message_labels: "Message labels updated successfully!",
   conversations_add_message:
     "MsgID,UserID,UserName,RealName,Channel,ThreadTs,Text,Time,Permalink,Cursor\n1796380000.000100,U1,me,Me,C0700000002,,hi,2026-12-04T10:00:00Z,,\n",
 };
@@ -64,6 +109,7 @@ const makeHub = (
     tools?: Array<string>;
     openError?: McpUpstreamClients.McpUpstreamError["reason"];
     toolError?: string;
+    outputs?: Record<string, string>;
   } = {},
 ) => {
   const calls: Array<{ name: string; arguments: Record<string, unknown> }> = [];
@@ -90,7 +136,7 @@ const makeHub = (
                   if (options.toolError) {
                     return { isError: true, content: [{ type: "text", text: options.toolError }] };
                   }
-                  const output = TOOL_OUTPUT[call.name] ?? "";
+                  const output = options.outputs?.[call.name] ?? TOOL_OUTPUT[call.name] ?? "";
                   const text = typeof output === "function" ? output(call.arguments) : output;
                   return { content: [{ type: "text", text }] };
                 }),
@@ -108,6 +154,7 @@ const makeLayer = (servers: Array<McpServerEntry>, hub: ReturnType<typeof makeHu
         list: Effect.succeed({ servers }),
       }),
     ),
+    Layer.provide(NodeServices.layer),
   );
 
 const comms = CommsService.CommsService;
@@ -125,7 +172,204 @@ describe("CommsService", () => {
         transport: { type: "http", url: "https://mcp.slack.com/mcp" },
       } as unknown as McpServerEntry,
     ]);
-    assert.deepStrictEqual(sources, [{ id: "slack-work", name: "slack-work", kind: "slack" }]);
+    assert.deepStrictEqual(sources, [
+      { id: "slack-work", name: "slack-work", kind: "slack", serverId: slackWork.id },
+    ]);
+  });
+
+  it("detects workspace-mcp servers that serve Gmail", () => {
+    const kinds = (args: Array<string>) =>
+      CommsService.commsSourcesFrom([stdio("g", "g", args)], () => [
+        { email: ME, credentialStamp: "1" },
+      ]).map((s) => s.id);
+    assert.deepStrictEqual(kinds(GOOGLE_ARGS), [`g:${ME}`]);
+    assert.deepStrictEqual(kinds(["uvx", "workspace-mcp"]), [`g:${ME}`]);
+    assert.deepStrictEqual(kinds(["uvx", "workspace-mcp", "--tools", "drive", "calendar"]), []);
+    assert.deepStrictEqual(kinds(["uvx", "workspace-mcp-fork", "--tools", "gmail"]), []);
+  });
+
+  it.effect("lists one Gmail source per credentialed account, by file name only", () =>
+    Effect.gen(function* () {
+      const { sources } = yield* (yield* comms).sources;
+      assert.deepStrictEqual(sources, [
+        { id: "google:other@me.example", name: "Gmail · other@me.example", kind: "gmail" },
+        { id: gmailId, name: `Gmail · ${ME}`, kind: "gmail" },
+      ]);
+    }).pipe(Effect.provide(makeLayer([google], makeHub()))),
+  );
+
+  it.effect("shows only USER_GOOGLE_EMAIL's account when the server sets one", () => {
+    const pinned = stdio("google", "google", GOOGLE_ARGS, true, {
+      USER_GOOGLE_EMAIL: ME,
+      WORKSPACE_MCP_CREDENTIALS_DIR: credentialsDir([ME, "other@me.example"]),
+    });
+    return Effect.gen(function* () {
+      const { sources } = yield* (yield* comms).sources;
+      assert.deepStrictEqual(
+        sources.map((s) => s.id),
+        [gmailId],
+      );
+    }).pipe(Effect.provide(makeLayer([pinned], makeHub())));
+  });
+
+  it.effect("lists no Gmail source without credentials", () => {
+    const empty = stdio("google", "google", GOOGLE_ARGS, true, {
+      WORKSPACE_MCP_CREDENTIALS_DIR: NodePath.join(NodeOS.tmpdir(), "comms-google-missing"),
+    });
+    return Effect.gen(function* () {
+      assert.deepStrictEqual((yield* (yield* comms).sources).sources, []);
+    }).pipe(Effect.provide(makeLayer([empty], makeHub())));
+  });
+
+  it.effect("lists inbox threads for the source's account, unread on their own", () => {
+    const hub = makeHub();
+    return Effect.gen(function* () {
+      const service = yield* comms;
+      const list = yield* service.conversations({ sourceId: gmailId });
+      assert.deepStrictEqual(hub.opened, ["google"]);
+      assert.deepStrictEqual(
+        list.conversations.map((c) => [c.id, c.kind, c.unreadCount]),
+        [
+          ["1a23b8fa5c1d590b", "mail-thread", 0],
+          [THREAD_ID, "mail-thread", 0],
+          ["1a1d00000000beef", "mail-thread", 0],
+        ],
+      );
+      const unread = yield* service.conversations({ sourceId: gmailId, unread: true });
+      assert.isTrue(unread.unreadKnown);
+      assert.strictEqual(unread.conversations[0]?.unreadCount, 1);
+      yield* service.conversations({ sourceId: gmailId, query: "invoice" });
+      assert.deepStrictEqual(
+        hub.calls.map((call) => call.arguments),
+        [
+          { query: "in:inbox", user_google_email: ME, page_size: 30, include_headers: true },
+          {
+            query: "is:unread in:inbox",
+            user_google_email: ME,
+            page_size: 30,
+            include_headers: true,
+          },
+          {
+            query: "in:inbox invoice",
+            user_google_email: ME,
+            page_size: 30,
+            include_headers: true,
+          },
+        ],
+      );
+    }).pipe(Effect.provide(makeLayer([google], hub)));
+  });
+
+  it.effect("reads a mail thread oldest first with subject and recipients", () => {
+    const hub = makeHub();
+    return Effect.gen(function* () {
+      const page = yield* (yield* comms).messages({ sourceId: gmailId, conversationId: THREAD_ID });
+      assert.strictEqual(page.nextCursor, null);
+      assert.deepStrictEqual(
+        page.messages.map((m) => [m.author, m.to]),
+        [
+          ["Ana Pinto", "Sam Rossi, Bo Chen, sam@me.example"],
+          ["Sam Rossi", "Ana Pinto"],
+          ["Ana Pinto", "sam@me.example"],
+        ],
+      );
+      assert.deepStrictEqual(hub.calls[0], {
+        name: "get_gmail_thread_content",
+        arguments: { thread_id: THREAD_ID, user_google_email: ME },
+      });
+    }).pipe(Effect.provide(makeLayer([google], hub)));
+  });
+
+  it.effect("sends a reply in the thread with in_reply_to and references", () => {
+    const hub = makeHub();
+    return Effect.gen(function* () {
+      const result = yield* (yield* comms).send({
+        sourceId: gmailId,
+        conversationId: THREAD_ID,
+        text: "Recording it today.",
+      });
+      assert.deepStrictEqual(result, { messageId: "19a0000000000001" });
+      assert.deepStrictEqual(hub.calls.at(-1), {
+        name: "send_gmail_message",
+        arguments: {
+          user_google_email: ME,
+          thread_id: THREAD_ID,
+          to: "ana.pinto@client.example",
+          subject: "Re: Designing the follow-up process",
+          body: "Recording it today.",
+          body_format: "plain",
+          in_reply_to: "<CAK-third@mail.gmail.com>",
+          references:
+            "<CAK-first@mail.gmail.com> <CAK-second@mail.gmail.com> <CAK-third@mail.gmail.com>",
+        },
+      });
+    }).pipe(Effect.provide(makeLayer([google], hub)));
+  });
+
+  it.effect("saves a reply-all draft with Cc from the thread", () => {
+    // The thread's first message alone, whose To and Cc name everyone.
+    const firstOnly = fixture("get_gmail_thread_content", "txt").split("=== Message 2 ===")[0]!;
+    const hub = makeHub({ outputs: { get_gmail_thread_content: firstOnly } });
+    return Effect.gen(function* () {
+      const result = yield* (yield* comms).saveDraft({
+        sourceId: gmailId,
+        conversationId: THREAD_ID,
+        text: "Draft answer",
+        replyAll: true,
+      });
+      assert.deepStrictEqual(result, { draftId: "r-123456789" });
+      const draft = hub.calls.at(-1)!;
+      assert.strictEqual(draft.name, "draft_gmail_message");
+      assert.strictEqual(draft.arguments["to"], "ana.pinto@client.example");
+      assert.strictEqual(draft.arguments["cc"], "bo@client.example");
+      assert.strictEqual(draft.arguments["in_reply_to"], "<CAK-first@mail.gmail.com>");
+    }).pipe(Effect.provide(makeLayer([google], hub)));
+  });
+
+  it.effect("asks an expired Google account once, until its credentials change", () => {
+    const dir = credentialsDir([ME]);
+    const server = stdio("google", "google", GOOGLE_ARGS, true, {
+      WORKSPACE_MCP_CREDENTIALS_DIR: dir,
+    });
+    const hub = makeHub({
+      toolError:
+        "Error calling tool 'search_gmail_messages': **ACTION REQUIRED: Google Authentication Needed for Google Gmail for 'sam@me.example'**",
+    });
+    return Effect.gen(function* () {
+      const service = yield* comms;
+      const first = yield* service.conversations({ sourceId: gmailId }).pipe(Effect.flip);
+      assert.strictEqual(first.reason, "needs_sign_in");
+      assert.strictEqual(first.message, GOOGLE_SIGN_IN_NEEDED);
+      const second = yield* service.conversations({ sourceId: gmailId }).pipe(Effect.flip);
+      assert.strictEqual(second.reason, "needs_sign_in");
+      assert.strictEqual(hub.calls.length, 1);
+      // Signing in again rewrites the credentials file.
+      NodeFS.utimesSync(NodePath.join(dir, `${ME}.json`), 2_000_000_000, 2_000_000_000);
+      yield* service.conversations({ sourceId: gmailId }).pipe(Effect.flip);
+      assert.strictEqual(hub.calls.length, 2);
+    }).pipe(Effect.provide(makeLayer([server], hub)));
+  });
+
+  it.effect("marks a mail thread read by removing UNREAD from its unread messages", () => {
+    const hub = makeHub();
+    return Effect.gen(function* () {
+      yield* (yield* comms).markRead({ sourceId: gmailId, conversationId: THREAD_ID });
+      assert.deepStrictEqual(hub.calls, [
+        {
+          name: "search_gmail_messages",
+          arguments: {
+            query: "is:unread",
+            user_google_email: ME,
+            page_size: 50,
+            include_headers: true,
+          },
+        },
+        ...["1a233f4b1d7a2dfa", "1a1e86ba18db921a"].map((messageId) => ({
+          name: "modify_gmail_message_labels",
+          arguments: { user_google_email: ME, message_id: messageId, remove_label_ids: ["UNREAD"] },
+        })),
+      ]);
+    }).pipe(Effect.provide(makeLayer([google], hub)));
   });
 
   it.effect("lists channels and DMs apart, then unread conversations on their own", () => {

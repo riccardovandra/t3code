@@ -1,0 +1,88 @@
+Thread ID: 1a1e86ba18db921a
+Subject: Designing the follow-up process
+Messages: 3
+
+=== Message 1 ===
+From: "Pinto, Ana" <ana.pinto@client.example>
+Date: Tue, 17 Nov 2026 18:31:57 +1100
+To: Sam Rossi <sam@me.example>
+Cc: Bo Chen <bo@client.example>, sam@me.example
+Message-ID: <CAK-first@mail.gmail.com>
+
+Hi there,
+
+Thanks for offering to answer by video. I kept this to two questions,
+see https://client.example/brief for context.
+
+   1.
+
+   The shared record. Which one should be the master record?
+   2.
+
+   Handover. What would you set up first?
+
+Thanks, Ana
+
+
+[image: image.png]
+
+
+--- ATTACHMENTS ---
+1. image.png (image/png, 101.8 KB)
+   Attachment ID: ANGjdJ9PTfUgcL2hqzS-fake
+   Use get_gmail_attachment_content(message_id='1a1e86ba18db921a', attachment_id='ANGjdJ9PTfUgcL2hqzS-fake', attachment_index=0) to download
+
+=== Message 2 ===
+From: Sam Rossi <sam@me.example>
+Date: Wed, 18 Nov 2026 09:00:00 +0100
+To: "Pinto, Ana" <ana.pinto@client.example>
+Cc: [not present in Gmail response]
+Message-ID: <CAK-second@mail.gmail.com>
+In-Reply-To: <CAK-first@mail.gmail.com>
+References: <CAK-first@mail.gmail.com>
+Subject: Re: Designing the follow-up process
+
+Will record it this week.
+
+> Thanks for offering to answer by video.
+> Thanks, Ana
+
+
+=== Message 3 ===
+From: "Pinto, Ana" <ana.pinto@client.example>
+Date: Wed, 2 Dec 2026 10:33:11 +1100
+To: sam@me.example
+Cc: [not present in Gmail response]
+Message-ID: <CAK-third@mail.gmail.com>
+In-Reply-To: <CAK-second@mail.gmail.com>
+References: <CAK-first@mail.gmail.com> <CAK-second@mail.gmail.com>
+Subject: Re: Designing the follow-up process
+
+Hi Sam,
+
+Just following up on the two questions.
+
+Thanks again,
+Ana
+
+
+On Tue, 17 Nov 2026 18:31:57 +1100, Ana Pinto <ana.pinto@client.example>
+wrote:
+
+Hi there,
+
+Thanks for offering to answer by video. I kept this to two questions,
+see https://client.example/brief for context.
+
+   1.
+
+   The shared record. Which one should be the master record?
+   2.
+
+   Handover. What would you set up first?
+
+Thanks, Ana
+
+
+[image: image.png]
+

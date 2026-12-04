@@ -13,7 +13,8 @@ import { serverEnvironment } from "../../state/server";
 import { formatDayAwareTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import { splitCommsText } from "./commsText";
+import { type CommsTextPart, splitCommsText } from "./commsText";
+import { splitMailText, splitQuotedMail } from "./mailText";
 
 export interface CommsMessageActions {
   readonly onAddToComposer: (messages: ReadonlyArray<CommsMessage>) => void;
@@ -21,10 +22,7 @@ export interface CommsMessageActions {
   readonly onOpenThread: (message: CommsMessage) => void;
 }
 
-/**
- * Picks the detail view by conversation kind. Owner seam for slice S2: the
- * `mail-thread` branch becomes the mail detail view (subject, To, Reply all).
- */
+/** Picks the detail view by conversation kind. */
 export function CommsMessageList(
   props: {
     readonly environmentId: EnvironmentId;
@@ -35,11 +33,7 @@ export function CommsMessageList(
 ) {
   switch (props.conversation.kind) {
     case "mail-thread":
-      return (
-        <p className="p-3 text-xs text-muted-foreground">
-          <T>Mail is not supported here yet.</T>
-        </p>
-      );
+      return <MailThread key={props.conversation.id} {...props} />;
     case "channel":
     case "dm":
     case "group":
@@ -151,6 +145,123 @@ function ChatThread(
   );
 }
 
+/** An email thread: each message with sender, recipients and time, oldest first. */
+function MailThread(
+  props: {
+    readonly environmentId: EnvironmentId;
+    readonly source: CommsSource;
+    readonly conversation: CommsConversation;
+  } & CommsMessageActions,
+) {
+  const query = useEnvironmentQuery(
+    serverEnvironment.commsMessages({
+      environmentId: props.environmentId,
+      input: { sourceId: props.source.id, conversationId: props.conversation.id },
+    }),
+  );
+  const messages = query.data?.messages ?? [];
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-1.5">
+      <QueryState query={query} empty />
+      {messages.map((message) => (
+        <MailMessageRow key={message.id} message={message} {...props} />
+      ))}
+      {messages.length > 0 ? (
+        <div className="px-2.5 py-1.5">
+          <Button size="xs" variant="outline" onClick={() => props.onAddToComposer(messages)}>
+            <T>Add whole email thread to composer</T>
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function MailMessageRow(props: { readonly message: CommsMessage } & CommsMessageActions) {
+  const gt = useGT();
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  const [showQuoted, setShowQuoted] = useState(false);
+  const { message } = props;
+  const { body, quoted } = splitQuotedMail(message.text);
+  return (
+    <article className="group relative border-b px-2.5 py-2 last:border-b-0 hover:bg-accent/50 focus-within:bg-accent/50">
+      <header className="flex items-baseline gap-1.5 pr-1 text-xs">
+        <span className="truncate font-semibold">{message.author}</span>
+        <time dateTime={message.time} className="shrink-0 text-3xs text-muted-foreground">
+          {formatDayAwareTimestamp(message.time, timestampFormat)}
+        </time>
+      </header>
+      {message.to ? (
+        <p className="truncate text-2xs text-muted-foreground">
+          {gt("to {recipients}", { recipients: message.to })}
+        </p>
+      ) : null}
+      <MessageText parts={splitMailText(body)} />
+      {quoted ? (
+        <>
+          <Button
+            size="micro"
+            variant="link"
+            aria-expanded={showQuoted}
+            onClick={() => setShowQuoted((shown) => !shown)}
+          >
+            {showQuoted ? <T>Hide quoted text</T> : <T>Show quoted text</T>}
+          </Button>
+          {showQuoted ? (
+            <div className="border-l-2 pl-2 text-muted-foreground">
+              <MessageText parts={splitMailText(quoted)} />
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      <MessageActions {...props} />
+    </article>
+  );
+}
+
+function MessageText(props: { readonly parts: ReadonlyArray<CommsTextPart> }) {
+  return (
+    <p className="mt-0.5 text-xs leading-relaxed break-words whitespace-pre-wrap">
+      {props.parts.map((part) =>
+        part.href ? (
+          <a
+            key={part.start}
+            href={part.href}
+            target="_blank"
+            rel="noreferrer"
+            className="text-info-foreground underline-offset-2 hover:underline"
+          >
+            {part.text}
+          </a>
+        ) : part.mention ? (
+          <span key={part.start} className="font-medium text-info-foreground">
+            {part.text}
+          </span>
+        ) : part.strong ? (
+          <strong key={part.start} className="font-semibold">
+            {part.text}
+          </strong>
+        ) : (
+          <Fragment key={part.start}>{part.text}</Fragment>
+        ),
+      )}
+    </p>
+  );
+}
+
+function MessageActions(props: { readonly message: CommsMessage } & CommsMessageActions) {
+  return (
+    <div className="absolute top-1 right-1.5 hidden gap-1 group-focus-within:flex group-hover:flex">
+      <Button size="micro" variant="outline" onClick={() => props.onAddToComposer([props.message])}>
+        <T>Add to composer</T>
+      </Button>
+      <Button size="micro" variant="outline" onClick={() => props.onNewThread([props.message])}>
+        <T>New thread</T>
+      </Button>
+    </div>
+  );
+}
+
 function QueryState(props: {
   readonly query: {
     readonly isPending: boolean;
@@ -198,31 +309,7 @@ function MessageRow(
           {formatDayAwareTimestamp(message.time, timestampFormat)}
         </time>
       </header>
-      <p className="mt-0.5 text-xs leading-relaxed break-words whitespace-pre-wrap">
-        {splitCommsText(message.text).map((part) =>
-          part.href ? (
-            <a
-              key={part.start}
-              href={part.href}
-              target="_blank"
-              rel="noreferrer"
-              className="text-info-foreground underline-offset-2 hover:underline"
-            >
-              {part.text}
-            </a>
-          ) : part.mention ? (
-            <span key={part.start} className="font-medium text-info-foreground">
-              {part.text}
-            </span>
-          ) : part.strong ? (
-            <strong key={part.start} className="font-semibold">
-              {part.text}
-            </strong>
-          ) : (
-            <Fragment key={part.start}>{part.text}</Fragment>
-          ),
-        )}
-      </p>
+      <MessageText parts={splitCommsText(message.text)} />
       {startsThread ? (
         <Button
           size="micro"
@@ -237,14 +324,7 @@ function MessageRow(
             : gt("View thread")}
         </Button>
       ) : null}
-      <div className="absolute top-1 right-1.5 hidden gap-1 group-focus-within:flex group-hover:flex">
-        <Button size="micro" variant="outline" onClick={() => props.onAddToComposer([message])}>
-          <T>Add to composer</T>
-        </Button>
-        <Button size="micro" variant="outline" onClick={() => props.onNewThread([message])}>
-          <T>New thread</T>
-        </Button>
-      </div>
+      <MessageActions {...props} />
     </article>
   );
 }

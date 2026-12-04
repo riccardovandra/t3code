@@ -1,4 +1,4 @@
-import type { CommsConversation, EnvironmentId, McpServerId } from "@t3tools/contracts";
+import type { CommsConversation, CommsSourceId, EnvironmentId } from "@t3tools/contracts";
 import { LegendList } from "@legendapp/list/react";
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { T, useGT } from "gt-react";
@@ -17,15 +17,19 @@ type Row =
 const byLatest = (a: CommsConversation, b: CommsConversation) =>
   (b.lastActivity ?? "").localeCompare(a.lastActivity ?? "");
 
-/** Unread first, then channels, then direct and group messages, as one flat list of rows. */
+/** Unread first, then channels, direct and group messages, and mail, as one flat list of rows. */
 function conversationRows(
   conversations: ReadonlyArray<CommsConversation>,
   filter: string,
-  titles: { unread: string; channels: string; direct: string },
+  titles: { unread: string; channels: string; direct: string; inbox: string },
 ): Array<Row> {
   const query = filter.trim().toLowerCase();
   const shown = query
-    ? conversations.filter((conversation) => conversation.name.toLowerCase().includes(query))
+    ? conversations.filter((conversation) =>
+        [conversation.name, conversation.kind === "mail-thread" ? conversation.preview : null].some(
+          (text) => text?.toLowerCase().includes(query),
+        ),
+      )
     : conversations;
   const read = shown.filter((conversation) => conversation.unreadCount === 0);
   const sections = [
@@ -44,7 +48,14 @@ function conversationRows(
     {
       key: "direct",
       title: titles.direct,
-      conversations: read.filter((conversation) => conversation.kind !== "channel"),
+      conversations: read.filter(
+        (conversation) => conversation.kind === "dm" || conversation.kind === "group",
+      ),
+    },
+    {
+      key: "inbox",
+      title: titles.inbox,
+      conversations: read.filter((conversation) => conversation.kind === "mail-thread"),
     },
   ];
   return sections.flatMap((section): Array<Row> =>
@@ -64,7 +75,7 @@ const rowKey = (row: Row) => (row.type === "header" ? `header:${row.key}` : row.
 
 export function CommsConversationList(props: {
   readonly environmentId: EnvironmentId;
-  readonly sourceId: McpServerId;
+  readonly sourceId: CommsSourceId;
   readonly conversations: ReadonlyArray<CommsConversation>;
   readonly unreadState: "checking" | "known" | "unknown";
   readonly selectedId: string | undefined;
@@ -90,6 +101,7 @@ export function CommsConversationList(props: {
     unread: gt("Unread"),
     channels: gt("Channels"),
     direct: gt("Direct messages"),
+    inbox: gt("Inbox"),
   });
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -145,10 +157,16 @@ export function CommsConversationList(props: {
   );
 }
 
-function ConversationRow(props: {
+export function ConversationRow(props: {
   readonly conversation: CommsConversation;
   readonly selected: boolean;
   readonly onSelect: (conversation: CommsConversation) => void;
+  /** A short source mark for merged lists: S for Slack, M for mail. */
+  readonly tag?: {
+    readonly label: string;
+    readonly title: string;
+    readonly variant: "info" | "success";
+  };
 }) {
   const { conversation } = props;
   const unread = conversation.unreadCount > 0;
@@ -164,7 +182,19 @@ function ConversationRow(props: {
       )}
     >
       <span className="flex min-w-0 items-center justify-between gap-2">
-        <span className={cn("truncate", unread && "font-semibold")}>{conversation.name}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          {props.tag ? (
+            <Badge
+              size="sm"
+              variant={props.tag.variant}
+              title={props.tag.title}
+              aria-label={props.tag.title}
+            >
+              {props.tag.label}
+            </Badge>
+          ) : null}
+          <span className={cn("truncate", unread && "font-semibold")}>{conversation.name}</span>
+        </span>
         {unread ? <Badge size="sm">{conversation.unreadCount}</Badge> : null}
       </span>
       {conversation.preview ? (

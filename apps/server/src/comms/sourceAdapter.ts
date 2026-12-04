@@ -1,7 +1,5 @@
 /**
- * The seam every Comms source implements. Slack lives in `slackSource.ts`;
- * Gmail (slice S2) adds `gmailSource.ts` against the same interface and a
- * branch in `CommsService.commsSourcesFrom`.
+ * The seam every Comms source implements: `slackSource.ts` and `gmailSource.ts`.
  *
  * @module comms/sourceAdapter
  */
@@ -39,11 +37,18 @@ export interface CommsSourceAdapter {
 export interface CommsSourceCache {
   /** Person ids to display names, filled as messages name them. */
   readonly userNames: Map<string, string>;
+  /**
+   * The sign-in failure a source last answered, with its credential stamp. Until
+   * the stamp changes (the account signs in again), calls fail fast with it.
+   */
+  signInFailure?: { readonly stamp: string; readonly error: CommsError };
 }
 
 export type CommsSourceAdapterFactory = (
   session: McpUpstreamClients.McpUpstreamSession,
   cache: CommsSourceCache,
+  /** The account a multi-account server reads for this source, such as a Google address. */
+  account: string | undefined,
 ) => CommsSourceAdapter;
 
 export const commsUpstreamError = (error: McpUpstreamClients.McpUpstreamError): CommsError => {

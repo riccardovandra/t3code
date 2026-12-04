@@ -25,7 +25,10 @@ import { toastManager } from "../ui/toast";
 import { appendToPrompt, formatCommsHandoff } from "./commsHandoff";
 import { CommsConversationList } from "./CommsConversationList";
 import { CommsMessageList } from "./CommsMessageList";
+import { COMMS_ALL_SOURCES, withUnreadCounts } from "./commsInbox";
+import { CommsInboxList } from "./CommsInboxList";
 import { CommsReplyBox } from "./CommsReplyBox";
+import { useCommsInbox } from "./useCommsInbox";
 import { useCommsSources } from "./useCommsSources";
 
 export function CommsPanel(props: {
@@ -37,9 +40,11 @@ export function CommsPanel(props: {
 }) {
   const gt = useGT();
   const { sources, isPending, error } = useCommsSources(props.environmentId);
-  const source = sources.find((entry) => entry.id === props.location.sourceId) ?? sources[0];
+  const picked = sources.find((entry) => entry.id === props.location.sourceId);
+  // With several sources Comms opens on All; a source that went away falls back to it too.
+  const source = picked ?? (sources.length > 1 ? undefined : sources[0]);
 
-  if (!source) {
+  if (sources.length === 0) {
     return (
       <section aria-label={gt("Comms")} className="flex flex-1 items-center justify-center p-6">
         {isPending ? (
@@ -47,12 +52,12 @@ export function CommsPanel(props: {
         ) : (
           <div className="max-w-xs text-center text-xs text-muted-foreground">
             <p className="mb-1 text-sm font-medium text-foreground">
-              <T>No Slack connection</T>
+              <T>No Slack or Gmail connection</T>
             </p>
             <p>
               <T>
-                Add a Slack MCP server in Settings → MCP servers, then reopen Comms to read and
-                answer Slack here.
+                Add a Slack or Google MCP server in Settings → MCP servers, then reopen Comms to
+                read and answer Slack and Gmail here.
               </T>
             </p>
             {error ? <p className="mt-2 text-destructive">{error}</p> : null}
@@ -60,6 +65,9 @@ export function CommsPanel(props: {
         )}
       </section>
     );
+  }
+  if (!source) {
+    return <CommsAllView {...props} sources={sources} />;
   }
   return (
     <CommsSourceView
@@ -72,20 +80,124 @@ export function CommsPanel(props: {
   );
 }
 
-/** Unread counts onto the listed conversations, plus unread ones the list left out. */
-function withUnreadCounts(
-  listed: ReadonlyArray<CommsConversation>,
-  unread: ReadonlyArray<CommsConversation>,
-): Array<CommsConversation> {
-  const unreadById = new Map(unread.map((conversation) => [conversation.id, conversation]));
-  const merged = listed.map((conversation) => {
-    const counted = unreadById.get(conversation.id);
-    unreadById.delete(conversation.id);
-    return counted
-      ? { ...conversation, unreadCount: counted.unreadCount, lastActivity: counted.lastActivity }
-      : conversation;
-  });
-  return [...merged, ...unreadById.values()];
+/** All, then one chip per source. All shows only when there is more than one source. */
+function SourceChips(props: {
+  readonly sources: ReadonlyArray<CommsSource>;
+  readonly selectedId: string;
+  readonly onNavigate: (location: CommsLocation) => void;
+}) {
+  const gt = useGT();
+  const chips =
+    props.sources.length > 1
+      ? [
+          {
+            id: COMMS_ALL_SOURCES,
+            name: gt("All", { $context: "source filter showing every source" }),
+          },
+          ...props.sources,
+        ]
+      : props.sources;
+  return (
+    <div className="flex flex-wrap gap-1 p-2" role="group" aria-label={gt("Sources")}>
+      {chips.map((entry) => (
+        <Button
+          key={entry.id}
+          size="micro"
+          variant={entry.id === props.selectedId ? "default" : "outline"}
+          aria-pressed={entry.id === props.selectedId}
+          onClick={() => props.onNavigate({ sourceId: entry.id })}
+        >
+          {entry.name}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** Every source merged: unread first, then recent. Opening a row opens it in its own source. */
+function CommsAllView(props: {
+  readonly environmentId: EnvironmentId;
+  readonly sources: ReadonlyArray<CommsSource>;
+  readonly onNavigate: (location: CommsLocation) => void;
+}) {
+  const gt = useGT();
+  const { inbox, loading, failed, refreshing, refresh } = useCommsInbox(
+    props.environmentId,
+    props.sources,
+  );
+  const refreshOnFocus = useEffectEvent(refresh);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window focus is an external event; Comms re-reads its sources when the user comes back.
+  useEffect(() => {
+    const onFocus = () => refreshOnFocus();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+  return (
+    <section aria-label={gt("Comms")} className="@container/comms flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1">
+        <aside className="flex min-h-0 w-full flex-col @xl/comms:w-56 @xl/comms:shrink-0 @xl/comms:border-r">
+          <div className="flex items-start">
+            <div className="min-w-0 flex-1">
+              <SourceChips
+                sources={props.sources}
+                selectedId={COMMS_ALL_SOURCES}
+                onNavigate={props.onNavigate}
+              />
+            </div>
+            <span className="p-1.5 @xl/comms:hidden">
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={gt("Refresh")}
+                disabled={refreshing}
+                onClick={refresh}
+              >
+                <RefreshIcon refreshing={refreshing} />
+              </Button>
+            </span>
+          </div>
+          {loading.length > 0 ? (
+            <p className="px-3 pb-1 text-2xs text-muted-foreground">
+              {gt("Loading {names}…", {
+                names: loading.map((feed) => feed.source.name).join(", "),
+              })}
+            </p>
+          ) : null}
+          {failed.map((feed) => (
+            <p key={feed.source.id} className="px-3 pb-1 text-2xs text-destructive">
+              {feed.source.name}: {feed.error}
+            </p>
+          ))}
+          <CommsInboxList
+            inbox={inbox}
+            pending={loading.length > 0}
+            onSelect={(entry) =>
+              props.onNavigate({ sourceId: entry.source.id, conversationId: entry.conversation.id })
+            }
+          />
+        </aside>
+        <div className="hidden min-h-0 min-w-0 flex-1 flex-col @xl/comms:flex">
+          <header className="flex items-center gap-1.5 border-b px-2 py-1.5">
+            <h2 className="min-w-0 flex-1 truncate text-xs font-semibold">
+              <T>Select a conversation</T>
+            </h2>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={gt("Refresh")}
+              disabled={refreshing}
+              onClick={refresh}
+            >
+              <RefreshIcon refreshing={refreshing} />
+            </Button>
+          </header>
+          <p className="p-3 text-xs text-muted-foreground">
+            <T>Pick a conversation to read it here.</T>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function CommsSourceView(props: {
@@ -181,11 +293,16 @@ function CommsSourceView(props: {
     markViewedRead(conversation.id, newestId);
   }, [canMarkRead, unread, conversation, newestId]);
 
+  const mail = conversation?.kind === "mail-thread";
+  // A mail thread reads by its subject; the list names it by sender.
+  const title = mail
+    ? (latestQuery.data?.messages[0]?.subject ?? conversation?.preview ?? conversation?.name ?? "")
+    : (conversation?.name ?? "");
   const handoffBlock = (messages: ReadonlyArray<CommsMessage>) =>
     formatCommsHandoff({
       sourceKind: source.kind,
       sourceName: source.name,
-      conversationName: conversation?.name ?? "",
+      conversationName: title,
       inThread: location.threadId !== undefined,
       messages,
     });
@@ -229,19 +346,11 @@ function CommsSourceView(props: {
               : "flex min-h-0 w-full flex-col @xl/comms:w-56 @xl/comms:shrink-0 @xl/comms:border-r"
           }
         >
-          <div className="flex flex-wrap gap-1 p-2" role="group" aria-label={gt("Sources")}>
-            {props.sources.map((entry) => (
-              <Button
-                key={entry.id}
-                size="micro"
-                variant={entry.id === source.id ? "default" : "outline"}
-                aria-pressed={entry.id === source.id}
-                onClick={() => props.onNavigate({ sourceId: entry.id })}
-              >
-                {entry.name}
-              </Button>
-            ))}
-          </div>
+          <SourceChips
+            sources={props.sources}
+            selectedId={source.id}
+            onNavigate={props.onNavigate}
+          />
           {conversationsQuery.error ? (
             <p className="px-3 py-2 text-xs text-destructive">{conversationsQuery.error}</p>
           ) : conversationsQuery.data === null ? (
@@ -278,7 +387,7 @@ function CommsSourceView(props: {
               {conversation
                 ? location.threadId
                   ? gt("Thread in {name}", { name: conversation.name })
-                  : conversation.name
+                  : title || gt("(no subject)")
                 : gt("Select a conversation")}
             </h2>
             <Button
@@ -312,12 +421,15 @@ function CommsSourceView(props: {
                 key={`${conversation.id}:${location.threadId ?? ""}`}
                 environmentId={environmentId}
                 sourceId={source.id}
+                mail={mail}
                 conversationId={conversation.id}
                 threadId={location.threadId}
                 placeholder={
-                  location.threadId
-                    ? gt("Reply in thread…")
-                    : gt("Message {name}", { name: conversation.name })
+                  mail
+                    ? gt("Reply to {name}…", { name: conversation.name })
+                    : location.threadId
+                      ? gt("Reply in thread…")
+                      : gt("Message {name}", { name: conversation.name })
                 }
                 onSent={refreshAll}
               />
