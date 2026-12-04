@@ -26,6 +26,20 @@ import {
   DocsError,
 } from "./docs.ts";
 import {
+  CommsConversationsInput,
+  CommsConversationsResult,
+  CommsError,
+  CommsMarkReadInput,
+  CommsMarkReadResult,
+  CommsMessagesInput,
+  CommsMessagesResult,
+  CommsSaveDraftInput,
+  CommsSaveDraftResult,
+  CommsSendInput,
+  CommsSendResult,
+  CommsSourcesResult,
+} from "./comms.ts";
+import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
@@ -735,6 +749,12 @@ export const WS_METHODS = {
   docsCloudListImports: "docsCloud.listImports",
   docsCloudImport: "docsCloud.import",
   docsCloudSendTo: "docsCloud.sendTo",
+  commsSources: "comms.sources",
+  commsConversations: "comms.conversations",
+  commsMessages: "comms.messages",
+  commsSend: "comms.send",
+  commsSaveDraft: "comms.saveDraft",
+  commsMarkRead: "comms.markRead",
   skillsTrashList: "skillsTrash.list",
   skillsTrashRestore: "skillsTrash.restore",
   skillsTrashDelete: "skillsTrash.delete",
@@ -2623,6 +2643,37 @@ const WsDocsCloudSendToRpc = Rpc.make(WS_METHODS.docsCloudSendTo, {
   success: DocsCloudSendToResult,
   error: Schema.Union([DocsCloudError, DocsCloudSendToError, EnvironmentAuthorizationError]),
 });
+const CommsRpcError = Schema.Union([CommsError, EnvironmentAuthorizationError]);
+const WsCommsSourcesRpc = Rpc.make(WS_METHODS.commsSources, {
+  payload: Schema.Struct({}),
+  success: CommsSourcesResult,
+  error: CommsRpcError,
+});
+const WsCommsConversationsRpc = Rpc.make(WS_METHODS.commsConversations, {
+  payload: CommsConversationsInput,
+  success: CommsConversationsResult,
+  error: CommsRpcError,
+});
+const WsCommsMessagesRpc = Rpc.make(WS_METHODS.commsMessages, {
+  payload: CommsMessagesInput,
+  success: CommsMessagesResult,
+  error: CommsRpcError,
+});
+const WsCommsSendRpc = Rpc.make(WS_METHODS.commsSend, {
+  payload: CommsSendInput,
+  success: CommsSendResult,
+  error: CommsRpcError,
+});
+const WsCommsSaveDraftRpc = Rpc.make(WS_METHODS.commsSaveDraft, {
+  payload: CommsSaveDraftInput,
+  success: CommsSaveDraftResult,
+  error: CommsRpcError,
+});
+const WsCommsMarkReadRpc = Rpc.make(WS_METHODS.commsMarkRead, {
+  payload: CommsMarkReadInput,
+  success: CommsMarkReadResult,
+  error: CommsRpcError,
+});
 const WsSkillSourcesListRpc = Rpc.make(WS_METHODS.skillSourcesList, {
   payload: Schema.Struct({}),
   success: SkillSourcesListResult,
@@ -2864,6 +2915,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsDocsCloudListImportsRpc,
   WsDocsCloudImportRpc,
   WsDocsCloudSendToRpc,
+  WsCommsSourcesRpc,
+  WsCommsConversationsRpc,
+  WsCommsMessagesRpc,
+  WsCommsSendRpc,
+  WsCommsSaveDraftRpc,
+  WsCommsMarkReadRpc,
   WsSkillsTrashListRpc,
   WsSkillsTrashRestoreRpc,
   WsSkillsTrashDeleteRpc,

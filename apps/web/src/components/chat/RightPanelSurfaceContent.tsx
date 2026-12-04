@@ -17,7 +17,7 @@ import SideThreadPane from "./SideThreadPane";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
 import type { SideChatParentPanel } from "../../lib/sideChatPane";
-import { type RightPanelSurface, useRightPanelStore } from "../../rightPanelStore";
+import { commsLocation, type RightPanelSurface, useRightPanelStore } from "../../rightPanelStore";
 import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
@@ -32,6 +32,9 @@ import { ThreadPullRequestsPanel } from "../pullRequest/ThreadPullRequestsPanel"
 
 const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
+);
+const CommsPanel = lazy(() =>
+  import("../comms/CommsPanel").then((module) => ({ default: module.CommsPanel })),
 );
 const DiffPanel = lazy(() => import("../DiffPanel"));
 const DevicePanel = lazy(() =>
@@ -103,6 +106,21 @@ export function RightPanelSurfaceContent(props: {
           workspaceRoot={props.files.workspaceRoot || undefined}
           visible={visible}
         />
+      );
+    case "comms":
+      return (
+        <Suspense fallback={null}>
+          <CommsPanel
+            key={scopedThreadKey(threadRef)}
+            environmentId={props.environmentId}
+            projectId={props.pullRequest.projectId}
+            composerDraftTarget={props.composerDraftTarget}
+            location={commsLocation(surface)}
+            onNavigate={(location) =>
+              useRightPanelStore.getState().selectComms(threadRef, location)
+            }
+          />
+        </Suspense>
       );
     case "preview":
       return (

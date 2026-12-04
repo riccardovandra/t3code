@@ -84,6 +84,7 @@ export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
 
 export * from "./docs.ts";
+export * from "./comms.ts";
 export * from "./mcpServers.ts";
 export * from "./skillTrash.ts";
 export * from "./skillLibrarySources.ts";

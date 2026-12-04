@@ -1726,6 +1726,23 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.docsCloudListImports,
       staleTimeMs: 5_000,
     }),
+    commsSources: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:comms:sources",
+      tag: WS_METHODS.commsSources,
+      staleTimeMs: 30_000,
+    }),
+    // Polls only while a Comms panel is mounted, which is while its tab is visible.
+    commsConversations: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:comms:conversations",
+      tag: WS_METHODS.commsConversations,
+      staleTimeMs: 15_000,
+      refreshIntervalMs: 60_000,
+    }),
+    commsMessages: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:comms:messages",
+      tag: WS_METHODS.commsMessages,
+      staleTimeMs: 15_000,
+    }),
     scheduledTaskWebhookDeliveries: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:scheduled-task:webhook-deliveries",
       tag: WS_METHODS.scheduledTasksListWebhookDeliveries,
@@ -2155,6 +2172,18 @@ export function createServerEnvironmentAtoms<R, E>(
     sendDocsCloudTo: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:docs-cloud:send-to",
       tag: WS_METHODS.docsCloudSendTo,
+    }),
+    sendCommsMessage: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:comms:send",
+      tag: WS_METHODS.commsSend,
+    }),
+    saveCommsDraft: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:comms:save-draft",
+      tag: WS_METHODS.commsSaveDraft,
+    }),
+    markCommsRead: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:comms:mark-read",
+      tag: WS_METHODS.commsMarkRead,
     }),
     upsertScheduledTask: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:upsert",

@@ -28,6 +28,7 @@ const RIGHT_PANEL_KINDS = [
   "preview",
   "device",
   "docs",
+  "comms",
   "terminal",
   "pull-request",
   "pull-requests",
@@ -45,6 +46,30 @@ export interface DeviceTabTarget {
   platform: "ios" | "android";
   name: string;
 }
+
+/** Where the Comms tab is: a source, then a conversation, then a thread in it. */
+export interface CommsLocation {
+  sourceId?: string;
+  conversationId?: string;
+  threadId?: string;
+}
+
+export const commsLocation = (value: {
+  readonly sourceId?: unknown;
+  readonly conversationId?: unknown;
+  readonly threadId?: unknown;
+}): CommsLocation => {
+  const sourceId = typeof value.sourceId === "string" ? value.sourceId : undefined;
+  const conversationId =
+    sourceId && typeof value.conversationId === "string" ? value.conversationId : undefined;
+  const threadId =
+    conversationId && typeof value.threadId === "string" ? value.threadId : undefined;
+  return {
+    ...(sourceId ? { sourceId } : {}),
+    ...(conversationId ? { conversationId } : {}),
+    ...(threadId ? { threadId } : {}),
+  };
+};
 
 export type RightPanelSurface =
   | { id: `browser:${string}`; kind: "preview"; resourceId: string }
@@ -64,6 +89,7 @@ export type RightPanelSurface =
       /** The Docs Cloud app path, such as `/d/:docId/:tabId` or `/local/docs/plan.md`. */
       cloudPath?: string;
     }
+  | ({ id: "comms"; kind: "comms" } & CommsLocation)
   | { id: "diff"; kind: "diff" }
   | {
       id: "files";
@@ -204,6 +230,9 @@ interface RightPanelStoreState {
     cloudPath: string | undefined,
     automatic?: boolean,
   ) => void;
+  selectComms: (ref: ScopedThreadRef, location: CommsLocation) => void;
+  /** Where Comms was last, in any thread; a newly opened Comms tab starts there. */
+  lastCommsLocation: CommsLocation;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
   openThread: (ref: ScopedThreadRef, threadId: ThreadId) => void;
   openLinkedThread: (ref: ScopedThreadRef, target: LinkedThreadTarget) => void;
@@ -300,6 +329,15 @@ const DEFAULT_THREAD_PANEL_VISIBILITY: ThreadPanelVisibility = {
   popoverOpen: false,
 };
 
+/** Comms reopens where it was last; every other singleton opens fresh. */
+const openedSurface = (
+  kind: Parameters<typeof singletonSurface>[0],
+  lastCommsLocation: CommsLocation | undefined,
+): RightPanelSurface =>
+  kind === "comms"
+    ? { id: "comms", kind, ...commsLocation(lastCommsLocation ?? {}) }
+    : singletonSurface(kind);
+
 const singletonSurface = (
   kind: Exclude<
     RightPanelKind,
@@ -309,6 +347,8 @@ const singletonSurface = (
   switch (kind) {
     case "docs":
       return { id: "docs", kind };
+    case "comms":
+      return { id: "comms", kind };
     case "diff":
       return { id: "diff", kind };
     case "files":
@@ -664,6 +704,9 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                         },
                       ];
                     }
+                    if (surface.kind === "comms") {
+                      return [{ id: "comms", kind: "comms", ...commsLocation(surface) }];
+                    }
                     if (surface.kind === "linked-thread") {
                       const decoded = decodeLinkedThreadSurface(surface);
                       return decoded === null ? [] : [decoded];
@@ -828,6 +871,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
   persist(
     (set, get) => ({
       byThreadKey: {},
+      lastCommsLocation: {},
       pendingMaximizeThreadKey: null,
       requestMaximize: (ref) => set({ pendingMaximizeThreadKey: scopedThreadKey(ref) }),
       consumeMaximizeRequest: (ref) => {
@@ -897,7 +941,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               const existing = current.surfaces.find((surface) => surface.kind === "preview");
               return upsertSurface(current, existing ?? browserSurface(null));
             }
-            return upsertSurface(current, singletonSurface(kind));
+            return upsertSurface(current, openedSurface(kind, state.lastCommsLocation));
           }),
         ),
       selectDocsCloud: (ref, cloudPath, automatic = false) =>
@@ -915,6 +959,18 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             };
           }),
         ),
+      selectComms: (ref, location) =>
+        set((state) => ({
+          ...userAction(state, scopedThreadKey(ref), (current) => ({
+            ...current,
+            surfaces: current.surfaces.map((surface) =>
+              surface.kind === "comms"
+                ? { id: "comms", kind: "comms", ...commsLocation(location) }
+                : surface,
+            ),
+          })),
+          lastCommsLocation: commsLocation(location),
+        })),
       openDevice: (ref, target, automatic = false) =>
         set((state) =>
           (automatic ? automaticUpdate : userAction)(state, scopedThreadKey(ref), (current) => {
@@ -1420,7 +1476,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               const existing = current.surfaces.find((surface) => surface.kind === "preview");
               return upsertSurface(current, existing ?? browserSurface(null));
             }
-            return upsertSurface(current, singletonSurface(kind));
+            return upsertSurface(current, openedSurface(kind, state.lastCommsLocation));
           }),
         ),
       setThreadPanelOpen: (ref, presentation, open) =>
@@ -1490,6 +1546,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 ],
           ),
         ),
+        lastCommsLocation: commsLocation(state.lastCommsLocation),
         threadPanelVisibilityByThreadKey: Object.fromEntries(
           Object.entries(state.threadPanelVisibilityByThreadKey).flatMap(
             ([threadKey, visibility]) =>

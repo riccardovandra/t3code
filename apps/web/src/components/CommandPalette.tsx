@@ -75,6 +75,7 @@ import {
   MessageSquareDashedIcon,
   LinkIcon,
   NotebookPenIcon,
+  InboxIcon,
   MessageSquareIcon,
   PaletteIcon,
   RotateCcwIcon,
@@ -1650,10 +1651,22 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-docs",
       searchTerms: ["docs", "documents", "notes", "write", "comment", "markdown", "cloud"],
-      title: "Open Docs",
+      title: gt("Open Docs"),
       icon: <NotebookPenIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(scopeThreadRef(thread.environmentId, thread.id), "docs");
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-comms",
+      searchTerms: ["comms", "slack", "messages", "inbox", "dm", "channel", "reply"],
+      title: gt("Open Comms"),
+      icon: <InboxIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore
+          .getState()
+          .open(scopeThreadRef(thread.environmentId, thread.id), "comms");
       },
     });
     actionItems.push({
@@ -1902,7 +1915,7 @@ function OpenCommandPaletteDialog(props: {
     kind: "action",
     value: "action:add-mcp-server",
     searchTerms: ["add mcp server", "mcp", "model context protocol", "connector", "tools"],
-    title: "Add MCP server",
+    title: gt("Add MCP server"),
     icon: <PlugIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/settings/mcp-servers", search: { add: true } });

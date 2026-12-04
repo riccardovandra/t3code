@@ -68,3 +68,17 @@ stored credentials.
 Viewing servers needs ordinary access to the environment. Adding, editing,
 signing in and removing need settings access. A device without it sees a
 read-only list.
+
+## Comms
+
+**Comms** is a right-panel tab for reading and answering Slack beside a thread.
+Open it from the panel's **+** menu or the command palette. It uses the Slack
+servers you added here (`slack-mcp-server`), one source chip per server, so it
+needs no sign-in of its own.
+
+Pick a conversation to read it; opening it marks it read in Slack. Hover a
+message to add it to the current thread's draft or to start a new thread with
+it drafted. Nothing is sent to an agent until you send it.
+
+Replying needs `SLACK_MCP_ADD_MESSAGE_TOOL=true` in that server's environment.
+That setting also lets agents post to Slack through the server.

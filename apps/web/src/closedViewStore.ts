@@ -66,6 +66,13 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
         surface.id === "docs" &&
         (surface.cloudPath === undefined || typeof surface.cloudPath === "string")
       );
+    case "comms":
+      return (
+        surface.id === "comms" &&
+        [surface.sourceId, surface.conversationId, surface.threadId].every(
+          (value) => value === undefined || typeof value === "string",
+        )
+      );
     case "diff":
     case "files":
     case "pull-requests":
