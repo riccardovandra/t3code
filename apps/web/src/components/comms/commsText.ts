@@ -6,7 +6,8 @@ export interface CommsTextPart {
 }
 
 // Slack wraps links as `<url>` or `<url|label>`; plain text may carry bare URLs.
-const LINK = /<(https?:\/\/[^|>\s]+)(?:\|([^>]*))?>|(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g;
+const LINK =
+  /<((?:https?:\/\/|mailto:)[^|>\s]+)(?:\|([^>]*))?>|(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g;
 
 /** Splits message text into plain runs and links. Everything else stays as written. */
 export function splitCommsText(text: string): Array<CommsTextPart> {

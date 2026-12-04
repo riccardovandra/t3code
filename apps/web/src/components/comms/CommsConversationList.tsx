@@ -1,8 +1,11 @@
-import type { CommsConversation } from "@t3tools/contracts";
+import type { CommsConversation, EnvironmentId, McpServerId } from "@t3tools/contracts";
+import { useDebouncedValue } from "@tanstack/react-pacer";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
 import { cn } from "~/lib/utils";
+import { useEnvironmentQuery } from "../../state/query";
+import { serverEnvironment } from "../../state/server";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 
@@ -43,6 +46,8 @@ function groupConversations(
 }
 
 export function CommsConversationList(props: {
+  readonly environmentId: EnvironmentId;
+  readonly sourceId: McpServerId;
   readonly conversations: ReadonlyArray<CommsConversation>;
   readonly unreadKnown: boolean;
   readonly selectedId: string | undefined;
@@ -50,7 +55,21 @@ export function CommsConversationList(props: {
 }) {
   const gt = useGT();
   const [filter, setFilter] = useState("");
-  const sections = groupConversations(props.conversations, filter, {
+  // The first page of a large workspace leaves channels out; the source searches the rest by name.
+  const [searchTerm] = useDebouncedValue(filter.trim(), { wait: 350 });
+  const search = useEnvironmentQuery(
+    searchTerm.length >= 2
+      ? serverEnvironment.commsConversations({
+          environmentId: props.environmentId,
+          input: { sourceId: props.sourceId, query: searchTerm },
+        })
+      : null,
+  );
+  const known = new Set(props.conversations.map((conversation) => conversation.id));
+  const found = (search.data?.conversations ?? []).filter(
+    (conversation) => !known.has(conversation.id),
+  );
+  const sections = groupConversations([...props.conversations, ...found], filter, {
     unread: gt("Unread"),
     channels: gt("Channels"),
     direct: gt("Direct messages"),
@@ -75,7 +94,7 @@ export function CommsConversationList(props: {
       <nav aria-label={gt("Conversations")} className="min-h-0 flex-1 overflow-y-auto pb-2">
         {sections.length === 0 ? (
           <p className="px-3 py-2 text-xs text-muted-foreground">
-            <T>No conversations match.</T>
+            {search.isPending ? <T>Searching…</T> : <T>No conversations match.</T>}
           </p>
         ) : null}
         {sections.map((section) => (

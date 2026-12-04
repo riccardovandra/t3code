@@ -10,7 +10,7 @@ import type {
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT } from "gt-react";
 import { ArrowLeftIcon } from "lucide-react";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
@@ -87,7 +87,11 @@ function CommsSourceView(props: {
     serverEnvironment.commsConversations({ environmentId, input: { sourceId: source.id } }),
   );
   const conversations = conversationsQuery.data?.conversations ?? [];
-  const conversation = conversations.find((entry) => entry.id === location.conversationId);
+  // A conversation found by search is not in the first page, so the pick itself is kept.
+  const [picked, setPicked] = useState<CommsConversation | null>(null);
+  const conversation =
+    conversations.find((entry) => entry.id === location.conversationId) ??
+    (picked?.id === location.conversationId ? picked : undefined);
   const latestQuery = useEnvironmentQuery(
     conversation
       ? serverEnvironment.commsMessages({
@@ -174,8 +178,10 @@ function CommsSourceView(props: {
     });
   };
 
-  const select = (next: CommsConversation) =>
+  const select = (next: CommsConversation) => {
+    setPicked(next);
     props.onNavigate({ sourceId: source.id, conversationId: next.id });
+  };
   const back = () =>
     props.onNavigate(
       location.threadId
@@ -215,6 +221,8 @@ function CommsSourceView(props: {
             </div>
           ) : (
             <CommsConversationList
+              environmentId={environmentId}
+              sourceId={source.id}
               conversations={conversations}
               unreadKnown={conversationsQuery.data.unreadKnown}
               selectedId={conversation?.id}

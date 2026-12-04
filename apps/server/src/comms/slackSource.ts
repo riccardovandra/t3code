@@ -19,7 +19,8 @@ const SLACK_SEND_TOOL = "conversations_add_message";
 export const SLACK_SEND_DISABLED =
   "Sending is off for this Slack connection. Set SLACK_MCP_ADD_MESSAGE_TOOL=true in Settings → MCP servers.";
 
-const CHANNEL_LIMIT = 500;
+const CHANNEL_LIMIT = 999;
+const CHANNEL_TYPES = "public_channel,private_channel,im,mpim";
 const PAGE_LIMIT = "50";
 const THREAD_LIMIT = "200";
 // With a user token (xoxp) the server scans channels one by one and can take
@@ -53,6 +54,17 @@ const displayName = (record: CsvRecord, kind: CommsConversationKind): string => 
   return name;
 };
 
+/** Slack escapes these three in message text. */
+const unescapeSlack = (text: string): string =>
+  text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+/** `<url|label>` reads as its label and `<url>` as the URL in a one-line preview. */
+const plainSlackText = (text: string): string =>
+  text
+    .replace(/<([^|>]+)\|([^>]+)>/g, "$2")
+    .replace(/<(https?:[^>]+)>/g, "$1")
+    .trim();
+
 export const toConversations = (
   channelsCsv: string,
   unreadsCsv: string | null,
@@ -72,7 +84,7 @@ export const toConversations = (
       kind,
       unreadCount: Number(unread?.["UnreadCount"] ?? 0) || 0,
       lastActivity: unread ? tsToIso(unread["Latest"] ?? "") : null,
-      preview: (row["Topic"] ?? "").trim() || null,
+      preview: plainSlackText(row["Topic"] ?? "") || null,
     });
   }
   // The unread scan can name a conversation the channel list did not return.
@@ -104,7 +116,7 @@ export const toMessages = (
         id: row["MsgID"]!,
         ...(threadId ? { threadId } : {}),
         author: row["RealName"] || row["UserName"] || row["BotName"] || row["UserID"] || "Unknown",
-        text: row["Text"] ?? "",
+        text: unescapeSlack(row["Text"] ?? ""),
         time: row["Time"] || tsToIso(row["MsgID"]!) || "",
         ...(permalink ? { permalink } : {}),
       };
@@ -114,11 +126,19 @@ export const toMessages = (
 };
 
 export const makeSlackSource: CommsSourceAdapterFactory = (session) => ({
-  conversations: Effect.fn("SlackSource.conversations")(function* () {
+  conversations: Effect.fn("SlackSource.conversations")(function* (input) {
+    if (input.query) {
+      const found = yield* callToolText(session, "channels_list", {
+        channel_types: CHANNEL_TYPES,
+        limit: CHANNEL_LIMIT,
+        query: input.query,
+      });
+      return { conversations: toConversations(found, null), unreadKnown: false };
+    }
     const [channels, unreads] = yield* Effect.all(
       [
         callToolText(session, "channels_list", {
-          channel_types: "public_channel,private_channel,im,mpim",
+          channel_types: CHANNEL_TYPES,
           limit: CHANNEL_LIMIT,
         }),
         callToolText(session, "conversations_unreads", {

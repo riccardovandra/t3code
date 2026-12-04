@@ -105,7 +105,7 @@ const make = Effect.gen(function* () {
       Effect.map((sources) => ({ sources })),
       Effect.withSpan("CommsService.sources"),
     ),
-    conversations: withAdapter("conversations", (adapter) => adapter.conversations()),
+    conversations: withAdapter("conversations", (adapter, input) => adapter.conversations(input)),
     messages: withAdapter("messages", (adapter, input) => adapter.messages(input)),
     send: withAdapter("send", (adapter, input) => adapter.send(input)),
     saveDraft: withAdapter("saveDraft", (adapter, input) =>

@@ -15,6 +15,12 @@ describe("splitCommsText", () => {
     );
   });
 
+  it("links mailto addresses", () => {
+    expect(splitCommsText("<mailto:a@b.test|a@b.test>")).toEqual([
+      { start: 0, text: "a@b.test", href: "mailto:a@b.test" },
+    ]);
+  });
+
   it("uses the URL when a Slack link has no label", () => {
     expect(splitCommsText("<https://c.test>")).toEqual([
       { start: 0, text: "https://c.test", href: "https://c.test" },

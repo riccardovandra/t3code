@@ -136,6 +136,27 @@ describe("CommsService", () => {
     }).pipe(Effect.provide(makeLayer([slackWork], hub)));
   });
 
+  it.effect("searches conversations by name without the unread scan", () => {
+    const hub = makeHub();
+    return Effect.gen(function* () {
+      const result = yield* (yield* comms).conversations({
+        sourceId: slackWork.id,
+        query: "acme",
+      });
+      assert.isFalse(result.unreadKnown);
+      assert.deepStrictEqual(hub.calls, [
+        {
+          name: "channels_list",
+          arguments: {
+            channel_types: "public_channel,private_channel,im,mpim",
+            limit: 999,
+            query: "acme",
+          },
+        },
+      ]);
+    }).pipe(Effect.provide(makeLayer([slackWork], hub)));
+  });
+
   it.effect("reads a thread by its parent and pages history by cursor", () => {
     const hub = makeHub();
     return Effect.gen(function* () {

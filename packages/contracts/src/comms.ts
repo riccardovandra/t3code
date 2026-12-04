@@ -54,7 +54,11 @@ export type CommsMessage = typeof CommsMessage.Type;
 export const CommsSourcesResult = Schema.Struct({ sources: Schema.Array(CommsSource) });
 export type CommsSourcesResult = typeof CommsSourcesResult.Type;
 
-export const CommsConversationsInput = Schema.Struct({ sourceId: McpServerId });
+export const CommsConversationsInput = Schema.Struct({
+  sourceId: McpServerId,
+  /** Find conversations by name beyond the first page. Results carry no unread counts. */
+  query: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
+});
 export type CommsConversationsInput = typeof CommsConversationsInput.Type;
 
 export const CommsConversationsResult = Schema.Struct({

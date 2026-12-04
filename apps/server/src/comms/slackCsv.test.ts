@@ -44,6 +44,7 @@ describe("slack mapping", () => {
       ],
     );
     assert.include(messages[2]!.text, '"rules engine"');
+    assert.include(messages[2]!.text, "V19 => V26");
     assert.strictEqual(nextCursor, "bmV4dF90czoxNzk2MzQ1NTk3MTY2NjE5");
   });
 

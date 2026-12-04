@@ -7,6 +7,7 @@
  */
 import {
   CommsError,
+  type CommsConversationsInput,
   type CommsConversationsResult,
   type CommsMarkReadInput,
   type CommsMessagesInput,
@@ -22,7 +23,9 @@ import * as Schema from "effect/Schema";
 import type * as McpUpstreamClients from "../mcpHub/McpUpstreamClients.ts";
 
 export interface CommsSourceAdapter {
-  readonly conversations: () => Effect.Effect<CommsConversationsResult, CommsError>;
+  readonly conversations: (
+    input: CommsConversationsInput,
+  ) => Effect.Effect<CommsConversationsResult, CommsError>;
   readonly messages: (input: CommsMessagesInput) => Effect.Effect<CommsMessagesResult, CommsError>;
   readonly send: (input: CommsSendInput) => Effect.Effect<CommsSendResult, CommsError>;
   /** Sources without drafts leave this out; the service answers `send_disabled`. */
