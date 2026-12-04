@@ -1,0 +1,41 @@
+Found 4 messages matching 'in:inbox':
+
+📧 MESSAGES:
+  1. Message ID: 1a23b8fa5c1d590b
+     Subject: Time to send your November invoice
+     From: Kim Lee <kim.lee@vendor.example>
+     Date: Thu, 3 Dec 2026 10:59:22 +0000
+     Web Link: https://mail.google.com/mail/u/0/#all/1a23b8fa5c1d590b
+     Thread ID: 1a23b8fa5c1d590b
+     Thread Link: https://mail.google.com/mail/u/0/#all/1a23b8fa5c1d590b
+
+  2. Message ID: 1a233f4b1d7a2dfa
+     Subject: Re: Designing the follow-up process
+     From: "Pinto, Ana" <ana.pinto@client.example>
+     Date: Wed, 2 Dec 2026 10:33:11 +1100
+     Web Link: https://mail.google.com/mail/u/0/#all/1a233f4b1d7a2dfa
+     Thread ID: 1a1e86ba18db921a
+     Thread Link: https://mail.google.com/mail/u/0/#all/1a1e86ba18db921a
+
+  3. Message ID: 1a1e86ba18db921a
+     Subject: Designing the follow-up process
+     From: "Pinto, Ana" <ana.pinto@client.example>
+     Date: Tue, 17 Nov 2026 18:31:57 +1100
+     Web Link: https://mail.google.com/mail/u/0/#all/1a1e86ba18db921a
+     Thread ID: 1a1e86ba18db921a
+     Thread Link: https://mail.google.com/mail/u/0/#all/1a1e86ba18db921a
+
+  4. Message ID: 1a1d00000000beef
+     Subject: (no subject)
+     From: news@letters.example
+     Date: Mon, 16 Nov 2026 07:00:00 -0500
+     Web Link: https://mail.google.com/mail/u/0/#all/1a1d00000000beef
+     Thread ID: 1a1d00000000beef
+     Thread Link: https://mail.google.com/mail/u/0/#all/1a1d00000000beef
+
+💡 USAGE:
+  • Pass the Message IDs **as a list** to get_gmail_messages_content_batch()
+    e.g. get_gmail_messages_content_batch(message_ids=[...])
+  • Pass the Thread IDs to get_gmail_thread_content() (single) or get_gmail_threads_content_batch() (batch)
+
+📄 PAGINATION: To get the next page, call search_gmail_messages again with page_token='07144468202150340805'

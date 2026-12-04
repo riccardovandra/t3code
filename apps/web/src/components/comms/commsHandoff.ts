@@ -1,6 +1,7 @@
 import type { CommsMessage, CommsSourceKind } from "@t3tools/contracts";
 
 import { plainCommsText } from "./commsText";
+import { splitQuotedMail } from "./mailText";
 
 export interface CommsHandoff {
   readonly sourceKind: CommsSourceKind;
@@ -34,14 +35,33 @@ const handoffTime = (iso: string, timeZone: string | undefined): string => {
   return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute} ${parts.timeZoneName}`;
 };
 
-/** A Markdown quote an agent can read: where it came from, then each message with author and time. */
+const baseSubject = (subject: string) => subject.replace(/^(?:\s*(?:re|fwd?|aw|sv):\s*)+/i, "");
+
+/**
+ * A Markdown quote an agent can read: where it came from, then each message with
+ * author and time. Mail names its subject once (again only when it changes),
+ * lists recipients, and leaves out the quoted history every reply repeats.
+ */
 export function formatCommsHandoff(handoff: CommsHandoff): string {
+  const label = SOURCE_LABELS[handoff.sourceKind];
+  const source = handoff.sourceName.startsWith(label)
+    ? handoff.sourceName
+    : `${label} · ${handoff.sourceName}`;
   const where = `${handoff.inThread ? "Thread in " : ""}${handoff.conversationName}`;
-  const lines = [`**${SOURCE_LABELS[handoff.sourceKind]} · ${handoff.sourceName} · ${where}**`];
+  const lines = [`**${source} · ${where}**`];
+  let subject = handoff.sourceKind === "gmail" ? baseSubject(handoff.conversationName) : "";
   for (const message of handoff.messages) {
     lines.push("", `**${message.author}** · ${handoffTime(message.time, handoff.timeZone)}`);
-    if (message.subject) lines.push(`Subject: ${message.subject}`);
-    lines.push(...plainCommsText(message.text).split("\n"));
+    if (message.to) lines.push(`To: ${message.to}`);
+    if (message.subject && baseSubject(message.subject) !== subject) {
+      subject = baseSubject(message.subject);
+      lines.push(`Subject: ${message.subject}`);
+    }
+    const text =
+      handoff.sourceKind === "gmail"
+        ? splitQuotedMail(message.text).body.replace(/\n{3,}/g, "\n\n")
+        : plainCommsText(message.text);
+    lines.push(...text.split("\n"));
   }
   return lines.map((line) => (line ? `> ${line}` : ">")).join("\n");
 }

@@ -1,7 +1,6 @@
 import * as Schema from "effect/Schema";
 
 import { NonNegativeInt, TrimmedNonEmptyString } from "./baseSchemas.ts";
-import { McpServerId } from "./mcpServers.ts";
 
 // Comms reads and answers chat and mail beside a thread. Each source is an MCP
 // hub server, so the server holds every credential and the client sees only
@@ -10,8 +9,12 @@ import { McpServerId } from "./mcpServers.ts";
 export const CommsSourceKind = Schema.Literals(["slack", "gmail"]);
 export type CommsSourceKind = typeof CommsSourceKind.Type;
 
+/** A hub server's id, or `<serverId>:<account>` when one server reads several accounts. */
+export const CommsSourceId = TrimmedNonEmptyString.check(Schema.isMaxLength(400));
+export type CommsSourceId = typeof CommsSourceId.Type;
+
 export const CommsSource = Schema.Struct({
-  id: McpServerId,
+  id: CommsSourceId,
   name: Schema.String,
   kind: CommsSourceKind,
 });
@@ -55,7 +58,7 @@ export const CommsSourcesResult = Schema.Struct({ sources: Schema.Array(CommsSou
 export type CommsSourcesResult = typeof CommsSourcesResult.Type;
 
 export const CommsConversationsInput = Schema.Struct({
-  sourceId: McpServerId,
+  sourceId: CommsSourceId,
   /** Find conversations by name beyond the first page. Results carry no unread counts. */
   query: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
   /**
@@ -74,7 +77,7 @@ export const CommsConversationsResult = Schema.Struct({
 export type CommsConversationsResult = typeof CommsConversationsResult.Type;
 
 export const CommsMessagesInput = Schema.Struct({
-  sourceId: McpServerId,
+  sourceId: CommsSourceId,
   conversationId: CommsConversationId,
   /** Read this thread instead of the conversation's history. */
   threadId: Schema.optional(CommsMessageId),
@@ -93,10 +96,12 @@ export type CommsMessagesResult = typeof CommsMessagesResult.Type;
 const CommsText = TrimmedNonEmptyString.check(Schema.isMaxLength(40_000));
 
 export const CommsSendInput = Schema.Struct({
-  sourceId: McpServerId,
+  sourceId: CommsSourceId,
   conversationId: CommsConversationId,
   threadId: Schema.optional(CommsMessageId),
   text: CommsText,
+  /** Mail only: answer everyone on the thread, not just the sender. */
+  replyAll: Schema.optional(Schema.Boolean),
 });
 export type CommsSendInput = typeof CommsSendInput.Type;
 
@@ -104,7 +109,7 @@ export const CommsSendResult = Schema.Struct({ messageId: Schema.NullOr(Schema.S
 export type CommsSendResult = typeof CommsSendResult.Type;
 
 export const CommsSaveDraftInput = Schema.Struct({
-  sourceId: McpServerId,
+  sourceId: CommsSourceId,
   conversationId: CommsConversationId,
   threadId: Schema.optional(CommsMessageId),
   text: CommsText,
@@ -116,7 +121,7 @@ export const CommsSaveDraftResult = Schema.Struct({ draftId: Schema.NullOr(Schem
 export type CommsSaveDraftResult = typeof CommsSaveDraftResult.Type;
 
 export const CommsMarkReadInput = Schema.Struct({
-  sourceId: McpServerId,
+  sourceId: CommsSourceId,
   conversationId: CommsConversationId,
   /** Mark read up to this message. Omitted marks the whole conversation read. */
   upToMessageId: Schema.optional(CommsMessageId),
@@ -147,7 +152,7 @@ export class CommsError extends Schema.TaggedError<CommsError>()("CommsError", {
       case "disabled":
         return "That source is turned off in Settings → MCP servers.";
       case "needs_sign_in":
-        return "That source needs sign-in in Settings → MCP servers.";
+        return this.detail ?? "That source needs sign-in in Settings → MCP servers.";
       case "unavailable":
         return "Could not reach that source. Try again.";
       case "send_disabled":

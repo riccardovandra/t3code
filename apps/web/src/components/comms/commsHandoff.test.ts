@@ -35,6 +35,50 @@ describe("formatCommsHandoff", () => {
     );
   });
 
+  it("names a mail thread's subject once, lists recipients and drops quoted history", () => {
+    expect(
+      formatCommsHandoff({
+        sourceKind: "gmail",
+        sourceName: "Gmail · sam@me.example",
+        conversationName: "Designing the follow-up process",
+        inThread: false,
+        timeZone: "Europe/Rome",
+        messages: [
+          {
+            id: "<a@x>",
+            author: "Ana Pinto",
+            time: "2026-11-17T07:31:57.000Z",
+            text: "Two questions.\n\n[attachment: image.png]",
+            subject: "Designing the follow-up process",
+            to: "Sam Rossi, Bo Chen",
+          },
+          {
+            id: "<b@x>",
+            author: "Ana Pinto",
+            time: "2026-12-01T23:33:11.000Z",
+            text: "Following up.\n\nOn Tue, 17 Nov 2026, Ana Pinto <ana@client.example> wrote:\n\nTwo questions.",
+            subject: "Re: Designing the follow-up process",
+            to: "sam@me.example",
+          },
+        ],
+      }),
+    ).toBe(
+      [
+        "> **Gmail · sam@me.example · Designing the follow-up process**",
+        ">",
+        "> **Ana Pinto** · 2026-11-17 08:31 GMT+1",
+        "> To: Sam Rossi, Bo Chen",
+        "> Two questions.",
+        ">",
+        "> [attachment: image.png]",
+        ">",
+        "> **Ana Pinto** · 2026-12-02 00:33 GMT+1",
+        "> To: sam@me.example",
+        "> Following up.",
+      ].join("\n"),
+    );
+  });
+
   it("appends below an existing draft", () => {
     expect(appendToPrompt("", "> q")).toBe("> q\n");
     expect(appendToPrompt("Look at this:\n\n", "> q")).toBe("Look at this:\n\n> q\n");

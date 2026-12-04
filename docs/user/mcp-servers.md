@@ -71,14 +71,22 @@ read-only list.
 
 ## Comms
 
-**Comms** is a right-panel tab for reading and answering Slack beside a thread.
-Open it from the panel's **+** menu or the command palette. It uses the Slack
-servers you added here (`slack-mcp-server`), one source chip per server, so it
-needs no sign-in of its own.
+**Comms** is a right-panel tab for reading and answering Slack and Gmail beside
+a thread. Open it from the panel's **+** menu or the command palette. It uses the
+servers you added here, so it needs no sign-in of its own: one source chip per
+Slack server (`slack-mcp-server`), and one Gmail chip per Google account your
+Google server (`workspace-mcp` with Gmail tools) is signed in to. To show only
+one account, set `USER_GOOGLE_EMAIL` in that server's environment. With more
+than one source, **All** lists every source together: unread first, then recent.
 
-Pick a conversation to read it; opening it marks it read in Slack. Hover a
-message to add it to the current thread's draft or to start a new thread with
+Pick a conversation to read it; opening it marks it read in Slack or Gmail. Hover
+a message to add it to the current thread's draft or to start a new thread with
 it drafted. Nothing is sent to an agent until you send it.
 
-Replying needs `SLACK_MCP_ADD_MESSAGE_TOOL=true` in that server's environment.
-That setting also lets agents post to Slack through the server.
+Replying to Slack needs `SLACK_MCP_ADD_MESSAGE_TOOL=true` in that server's
+environment. That setting also lets agents post to Slack through the server.
+
+In an email, choose **Reply** or **Reply all**. **Send** sends the email
+immediately. **Save draft** saves it to your Gmail drafts instead, so you can
+finish it in Gmail. Quoted earlier messages are hidden behind **Show quoted
+text**, and attachments show by name only.
