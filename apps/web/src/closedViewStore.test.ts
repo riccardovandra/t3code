@@ -67,6 +67,12 @@ describe("closedViewStore", () => {
       surface: { kind: "linked-thread", id: "linked-thread:x", viaEnvironmentId: "env-1" },
     },
     { id: "bad", kind: "panel-tab", threadRef: refA, surface: { kind: "ai-pm", id: "ai-pm" } },
+    {
+      id: "bad",
+      kind: "panel-tab",
+      threadRef: refA,
+      surface: { kind: "comms", id: "comms", sourceId: 7 },
+    },
   ])("discards incomplete saved views %j while retaining valid history", async (entry) => {
     const id = useClosedViewStore.getState().remember(diff(refA));
     const { storage, name } = useClosedViewStore.persist.getOptions();

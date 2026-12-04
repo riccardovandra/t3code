@@ -114,7 +114,9 @@ describe("RightPanelTabs", () => {
           onAddPullRequests={noop}
           onAddDevice={noop}
           onAddDocs={noop}
+          onAddComms={noop}
           docsAvailable={false}
+          commsAvailable={false}
           browserAvailable={false}
           terminalAvailable
           diffAvailable={false}
@@ -190,7 +192,9 @@ function panel(activeSurface: RightPanelSurface) {
     onAddPullRequests: noop,
     onAddDevice: noop,
     onAddDocs: noop,
+    onAddComms: noop,
     docsAvailable: false,
+    commsAvailable: false,
     browserAvailable: true,
     terminalAvailable: true,
     diffAvailable: true,

@@ -1641,6 +1641,7 @@ export function PullRequestsPage() {
             onAddPullRequests={() => undefined}
             onAddDevice={() => undefined}
             onAddDocs={() => undefined}
+            onAddComms={() => undefined}
             browserAvailable={false}
             terminalAvailable={false}
             diffAvailable={false}
@@ -1649,6 +1650,7 @@ export function PullRequestsPage() {
             pullRequestsAvailable={false}
             deviceAvailable={false}
             docsAvailable={false}
+            commsAvailable={false}
             pullRequestStatusSeeds={listedPullRequestTabStatuses}
           >
             <PullRequestDetailPanel

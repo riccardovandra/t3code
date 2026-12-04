@@ -4,6 +4,7 @@ import type { OpenPreviewMutation } from "./browser/openFileInPreview";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";
 import { openPreviewSession } from "./components/preview/openPreviewSession";
 import {
+  commsLocation,
   persistedDocsCloudPath,
   rightPanelHostRef,
   type RightPanelSurface,
@@ -125,6 +126,10 @@ export async function reopenClosedView(
     case "docs":
       panels.open(ref, "docs");
       panels.selectDocsCloud(ref, persistedDocsCloudPath(surface));
+      break;
+    case "comms":
+      panels.open(ref, "comms");
+      panels.selectComms(ref, commsLocation(surface));
       break;
     case "preview":
       if (surface.resourceId !== null) return false;

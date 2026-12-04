@@ -59,6 +59,49 @@ describe("rightPanelStore", () => {
     ).toEqual([{ id: "docs", kind: "docs" }]);
   });
 
+  it("keeps the Comms location across a persisted reload and reopens it after closing", async () => {
+    const store = useRightPanelStore.getState();
+    store.open(refA, "comms");
+    store.selectComms(refA, { sourceId: "slack-work", conversationId: "C1", threadId: "1.2" });
+    const persisted = useRightPanelStore.persist.getOptions().partialize!(
+      useRightPanelStore.getState(),
+    );
+    const location = { sourceId: "slack-work", conversationId: "C1", threadId: "1.2" };
+    expect(
+      selectThreadRightPanelState(migratePersistedRightPanelState(persisted).byThreadKey, refA)
+        .surfaces,
+    ).toEqual([{ id: "comms", kind: "comms", ...location }]);
+    store.closeSurface(refA, "comms");
+    await reopenClosedView(useClosedViewStore.getState().entries[0]!, {
+      workspaceAvailable: false,
+      openPreview: () => {
+        throw new Error("A Comms tab must not create a browser session");
+      },
+    });
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA),
+    ).toMatchObject({
+      isOpen: true,
+      activeSurfaceId: "comms",
+      surfaces: [{ id: "comms", kind: "comms", ...location }],
+    });
+  });
+
+  it("drops a saved Comms thread or conversation whose parent is missing", () => {
+    const migrate = (surface: Record<string, unknown>) =>
+      migratePersistedRightPanelState({
+        byThreadKey: {
+          "env-1:thread-A": { surfaces: [{ id: "comms", kind: "comms", ...surface }] },
+        },
+      }).byThreadKey["env-1:thread-A"]?.surfaces;
+    expect(migrate({ conversationId: "C1", threadId: "1.2" })).toEqual([
+      { id: "comms", kind: "comms" },
+    ]);
+    expect(migrate({ sourceId: "s", threadId: "1.2", conversationId: 4 })).toEqual([
+      { id: "comms", kind: "comms", sourceId: "s" },
+    ]);
+  });
+
   it("moves Docs tabs saved by the old file panel into Docs Cloud", () => {
     const migrate = (surface: Record<string, unknown>) =>
       migratePersistedRightPanelState({

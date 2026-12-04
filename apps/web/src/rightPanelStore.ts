@@ -28,6 +28,7 @@ const RIGHT_PANEL_KINDS = [
   "preview",
   "device",
   "docs",
+  "comms",
   "terminal",
   "pull-request",
   "pull-requests",
@@ -45,6 +46,30 @@ export interface DeviceTabTarget {
   platform: "ios" | "android";
   name: string;
 }
+
+/** Where the Comms tab is: a source, then a conversation, then a thread in it. */
+export interface CommsLocation {
+  sourceId?: string;
+  conversationId?: string;
+  threadId?: string;
+}
+
+export const commsLocation = (value: {
+  readonly sourceId?: unknown;
+  readonly conversationId?: unknown;
+  readonly threadId?: unknown;
+}): CommsLocation => {
+  const sourceId = typeof value.sourceId === "string" ? value.sourceId : undefined;
+  const conversationId =
+    sourceId && typeof value.conversationId === "string" ? value.conversationId : undefined;
+  const threadId =
+    conversationId && typeof value.threadId === "string" ? value.threadId : undefined;
+  return {
+    ...(sourceId ? { sourceId } : {}),
+    ...(conversationId ? { conversationId } : {}),
+    ...(threadId ? { threadId } : {}),
+  };
+};
 
 export type RightPanelSurface =
   | { id: `browser:${string}`; kind: "preview"; resourceId: string }
@@ -64,6 +89,7 @@ export type RightPanelSurface =
       /** The Docs Cloud app path, such as `/d/:docId/:tabId` or `/local/docs/plan.md`. */
       cloudPath?: string;
     }
+  | ({ id: "comms"; kind: "comms" } & CommsLocation)
   | { id: "diff"; kind: "diff" }
   | {
       id: "files";
@@ -204,6 +230,7 @@ interface RightPanelStoreState {
     cloudPath: string | undefined,
     automatic?: boolean,
   ) => void;
+  selectComms: (ref: ScopedThreadRef, location: CommsLocation) => void;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
   openThread: (ref: ScopedThreadRef, threadId: ThreadId) => void;
   openLinkedThread: (ref: ScopedThreadRef, target: LinkedThreadTarget) => void;
@@ -309,6 +336,8 @@ const singletonSurface = (
   switch (kind) {
     case "docs":
       return { id: "docs", kind };
+    case "comms":
+      return { id: "comms", kind };
     case "diff":
       return { id: "diff", kind };
     case "files":
@@ -664,6 +693,9 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                         },
                       ];
                     }
+                    if (surface.kind === "comms") {
+                      return [{ id: "comms", kind: "comms", ...commsLocation(surface) }];
+                    }
                     if (surface.kind === "linked-thread") {
                       const decoded = decodeLinkedThreadSurface(surface);
                       return decoded === null ? [] : [decoded];
@@ -914,6 +946,17 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               }),
             };
           }),
+        ),
+      selectComms: (ref, location) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) => ({
+            ...current,
+            surfaces: current.surfaces.map((surface) =>
+              surface.kind === "comms"
+                ? { id: "comms", kind: "comms", ...commsLocation(location) }
+                : surface,
+            ),
+          })),
         ),
       openDevice: (ref, target, automatic = false) =>
         set((state) =>

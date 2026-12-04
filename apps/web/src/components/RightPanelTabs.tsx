@@ -58,6 +58,7 @@ import {
   Globe2,
   MessagesSquare,
   Plus,
+  Inbox,
   TerminalSquare,
   Volume2Icon,
   VolumeOffIcon,
@@ -178,6 +179,7 @@ export interface RightPanelTabsProps {
   onAddPullRequests: () => void;
   onAddDevice: () => void;
   onAddDocs: () => void;
+  onAddComms: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -188,6 +190,7 @@ export interface RightPanelTabsProps {
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
   docsAvailable: boolean;
+  commsAvailable: boolean;
   sideChatAvailable?: boolean;
   /** Overrides the default reason while side chats are available but cannot start. */
   sideChatDisabledReason?: string | null;
@@ -218,6 +221,7 @@ const SURFACE_DISABLED_REASONS = {
   pullRequests: msg("This thread has no linked items."),
   device: msg("Devices are only available from a thread."),
   docs: msg("Docs are only available from a thread with a project folder."),
+  comms: msg("Connect a Slack MCP server in Settings → MCP servers to use Comms."),
   sideChat: msg("Side chats start after the first message."),
 } as const;
 
@@ -244,6 +248,7 @@ const SURFACE_UNAVAILABLE_HINTS = {
   pullRequests: msg("No linked items available."),
   device: msg("Available from a thread."),
   docs: msg("Available from a thread with a project folder."),
+  comms: msg("Connect Slack in Settings → MCP servers."),
   sideChat: msg("Available after the first message."),
 } as const;
 
@@ -364,6 +369,7 @@ function RightPanelEmptyState(props: {
   onAddPullRequests: () => void;
   onAddDevice: () => void;
   onAddDocs: () => void;
+  onAddComms: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -374,6 +380,7 @@ function RightPanelEmptyState(props: {
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
   docsAvailable: boolean;
+  commsAvailable: boolean;
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
 }) {
@@ -440,12 +447,21 @@ function RightPanelEmptyState(props: {
       onClick: props.onAddDevice,
     },
     {
-      label: "Docs",
+      label: msg("Docs"),
       icon: NotebookPen,
       shortcut: "O",
       available: props.docsAvailable,
       disabledReason: SURFACE_UNAVAILABLE_HINTS.docs,
       onClick: props.onAddDocs,
+    },
+    {
+      label: msg("Comms"),
+      description: msg("Read and answer Slack beside this thread."),
+      icon: Inbox,
+      shortcut: "C",
+      available: props.commsAvailable,
+      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.comms),
+      onClick: props.onAddComms,
     },
     ...(props.onAddSideChat
       ? [
@@ -632,8 +648,10 @@ function surfaceTitle(
   switch (surface.kind) {
     case "docs": {
       const localPath = surface.cloudPath ? localDocPathFromAppPath(surface.cloudPath) : null;
-      return localPath ? docTitleFromPath(localPath) : "Docs";
+      return localPath ? docTitleFromPath(localPath) : resolve(msg("Docs"));
     }
+    case "comms":
+      return resolve(msg("Comms"));
     case "diff":
       return resolve(msg("Diff"));
     case "files":
@@ -729,6 +747,8 @@ function SurfaceIcon({
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
     case "docs":
       return <NotebookPen className="size-3 shrink-0" />;
+    case "comms":
+      return <Inbox className="size-3 shrink-0" />;
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
     case "files":
@@ -1348,12 +1368,20 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       onClick: props.onAddDevice,
     },
     {
-      label: "Docs",
+      label: msg("Docs"),
       icon: NotebookPen,
       shortcut: "O",
       available: props.docsAvailable,
       disabledReason: SURFACE_DISABLED_REASONS.docs,
       onClick: props.onAddDocs,
+    },
+    {
+      label: msg("Comms"),
+      icon: Inbox,
+      shortcut: "C",
+      available: props.commsAvailable,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.comms),
+      onClick: props.onAddComms,
     },
     ...(props.onAddSideChat
       ? [
@@ -1861,6 +1889,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
             onAddDocs={props.onAddDocs}
+            onAddComms={props.onAddComms}
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
@@ -1870,6 +1899,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             pullRequestsAvailable={props.pullRequestsAvailable}
             deviceAvailable={props.deviceAvailable}
             docsAvailable={props.docsAvailable}
+            commsAvailable={props.commsAvailable}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
           />
