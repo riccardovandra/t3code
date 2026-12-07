@@ -37577,5 +37577,35 @@
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
   "b363f49b9e4eef89": "Conecta un servidor MCP de Slack en Ajustes → Herramientas para usar Comms.",
   "d8986a01f172920e": "Conecta Slack en Ajustes → Herramientas.",
-  "b50d6f75fec7a980": "Añade un servidor MCP de Slack o Google en Ajustes → Herramientas y vuelve a abrir Comms para leer y responder Slack y Gmail aquí."
+  "b50d6f75fec7a980": "Añade un servidor MCP de Slack o Google en Ajustes → Herramientas y vuelve a abrir Comms para leer y responder Slack y Gmail aquí.",
+  "0074c3875b7d3964": "Webhooks",
+  "ed2766bcd17e56b3": "Dirección HTTPS que reenvía /api/hooks a este entorno, como un Tailscale Funnel o un proxy inverso. Las URL de webhook se muestran en ella salvo que T3 Connect proporcione una. Déjala vacía para usar la dirección local.",
+  "d76e2d0704e9ab7a": "Restablecer la dirección pública del webhook",
+  "5450b07421d6a4ec": "No se guardó la dirección pública del webhook",
+  "1392ed44dea42972": "Cambiar de proveedor al alcanzar el límite de uso",
+  "ae0c05686dd1fc12": "Cuando un hilo alcanza un límite de uso, continúa en el siguiente proveedor de esta lista en lugar de esperar al restablecimiento. La conversación se mueve con el hilo; otra cuenta u otro proveedor no conserva el estado de las herramientas de la sesión anterior.",
+  "8b553ce85b6d96b6": "No hay orden de respaldo.",
+  "ddf29f84de6ed10c": "Añade proveedores en el orden en que se probarán. Un hilo limitado pasa a la siguiente entrada después de su proveedor actual.",
+  "9366c4834b4fcf60": "No está configurado en este dispositivo; la conmutación lo omite.",
+  "1f089b88d8447eb6": [
+    "Subir ",
+    [
+      "provider"
+    ]
+  ],
+  "224edbc635c7b80f": [
+    "Bajar ",
+    [
+      "provider"
+    ]
+  ],
+  "6036666b69a80fd6": [
+    "Quitar ",
+    [
+      "provider"
+    ]
+  ],
+  "6010201005a9818f": "Añadir al orden",
+  "7672bd4b4a20da5e": "Añadir proveedor al orden",
+  "b22cf644bc292776": "Elegir proveedor"
 }

@@ -34104,5 +34104,35 @@
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
   "b363f49b9e4eef89": "在 设置 → 工具 中连接 Slack MCP 服务器即可使用 Comms。",
   "d8986a01f172920e": "在 设置 → 工具 中连接 Slack。",
-  "b50d6f75fec7a980": "在 设置 → 工具 中添加 Slack 或 Google MCP 服务器，然后重新打开 Comms，即可在此阅读和回复 Slack 与 Gmail。"
+  "b50d6f75fec7a980": "在 设置 → 工具 中添加 Slack 或 Google MCP 服务器，然后重新打开 Comms，即可在此阅读和回复 Slack 与 Gmail。",
+  "0074c3875b7d3964": "Webhook",
+  "ed2766bcd17e56b3": "将 /api/hooks 转发到此环境的 HTTPS 地址，例如 Tailscale Funnel 或反向代理。除非 T3 Connect 提供了 URL，否则 Webhook URL 会显示为此地址。留空则使用本地地址。",
+  "d76e2d0704e9ab7a": "重置公开 Webhook 地址",
+  "5450b07421d6a4ec": "公开 Webhook 地址未保存",
+  "1392ed44dea42972": "达到用量上限时切换提供方",
+  "ae0c05686dd1fc12": "当线程达到用量上限时，改用此列表中的下一个提供方继续，而不是等待重置。对话会随线程一起迁移；其他账户或提供方不会保留上一个会话的工具状态。",
+  "8b553ce85b6d96b6": "没有备用顺序。",
+  "ddf29f84de6ed10c": "按尝试顺序添加提供方。达到上限的线程会转到当前提供方之后的下一项。",
+  "9366c4834b4fcf60": "此设备上未配置；故障转移会跳过它。",
+  "1f089b88d8447eb6": [
+    "上移 ",
+    [
+      "provider"
+    ]
+  ],
+  "224edbc635c7b80f": [
+    "下移 ",
+    [
+      "provider"
+    ]
+  ],
+  "6036666b69a80fd6": [
+    "移除 ",
+    [
+      "provider"
+    ]
+  ],
+  "6010201005a9818f": "添加到顺序",
+  "7672bd4b4a20da5e": "将提供方添加到顺序",
+  "b22cf644bc292776": "选择提供方"
 }

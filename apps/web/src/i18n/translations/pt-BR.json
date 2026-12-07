@@ -37521,5 +37521,37 @@
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
   "b363f49b9e4eef89": "Conecte um servidor MCP do Slack em Configurações → Ferramentas para usar o Comms.",
   "d8986a01f172920e": "Conecte o Slack em Configurações → Ferramentas.",
-  "b50d6f75fec7a980": "Adicione um servidor MCP do Slack ou do Google em Configurações → Ferramentas e reabra o Comms para ler e responder Slack e Gmail aqui."
+  "b50d6f75fec7a980": "Adicione um servidor MCP do Slack ou do Google em Configurações → Ferramentas e reabra o Comms para ler e responder Slack e Gmail aqui.",
+  "0074c3875b7d3964": "Webhooks",
+  "ed2766bcd17e56b3": "Endereço HTTPS que encaminha /api/hooks para este ambiente, como um Tailscale Funnel ou um proxy reverso. As URLs de webhook são exibidas nele, a menos que o T3 Connect forneça uma. Deixe vazio para usar o endereço local.",
+  "d76e2d0704e9ab7a": "Redefinir endereço público do webhook",
+  "5450b07421d6a4ec": "Endereço público do webhook não salvo",
+  "1392ed44dea42972": "Trocar de provedor ao atingir o limite de uso",
+  "ae0c05686dd1fc12": "Quando um thread atinge um limite de uso, ele continua no próximo provedor desta lista em vez de esperar a redefinição. A conversa acompanha o thread; outra conta ou provedor não mantém o estado das ferramentas da sessão anterior.",
+  "8b553ce85b6d96b6": "Nenhuma ordem de fallback.",
+  "ddf29f84de6ed10c": "Adicione provedores na ordem em que devem ser tentados. Um thread limitado passa para a próxima entrada depois do provedor atual.",
+  "9366c4834b4fcf60": "Não configurado neste dispositivo; o failover o ignora.",
+  "1f089b88d8447eb6": [
+    "Mover ",
+    [
+      "provider"
+    ],
+    " para cima"
+  ],
+  "224edbc635c7b80f": [
+    "Mover ",
+    [
+      "provider"
+    ],
+    " para baixo"
+  ],
+  "6036666b69a80fd6": [
+    "Remover ",
+    [
+      "provider"
+    ]
+  ],
+  "6010201005a9818f": "Adicionar à ordem",
+  "7672bd4b4a20da5e": "Adicionar provedor à ordem",
+  "b22cf644bc292776": "Escolher provedor"
 }

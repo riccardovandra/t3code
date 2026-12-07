@@ -37521,5 +37521,35 @@
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
   "b363f49b9e4eef89": "Verbinde unter Einstellungen → Werkzeuge einen Slack-MCP-Server, um Comms zu nutzen.",
   "d8986a01f172920e": "Verbinde Slack unter Einstellungen → Werkzeuge.",
-  "b50d6f75fec7a980": "Füge unter Einstellungen → Werkzeuge einen Slack- oder Google-MCP-Server hinzu und öffne Comms erneut, um Slack und Gmail hier zu lesen und zu beantworten."
+  "b50d6f75fec7a980": "Füge unter Einstellungen → Werkzeuge einen Slack- oder Google-MCP-Server hinzu und öffne Comms erneut, um Slack und Gmail hier zu lesen und zu beantworten.",
+  "0074c3875b7d3964": "Webhooks",
+  "ed2766bcd17e56b3": "HTTPS-Adresse, die /api/hooks an diese Umgebung weiterleitet, etwa ein Tailscale Funnel oder ein Reverse Proxy. Webhook-URLs werden darauf angezeigt, sofern T3 Connect keine liefert. Leer lassen für die lokale Adresse.",
+  "d76e2d0704e9ab7a": "Öffentliche Webhook-Adresse zurücksetzen",
+  "5450b07421d6a4ec": "Öffentliche Webhook-Adresse nicht gespeichert",
+  "1392ed44dea42972": "Bei Nutzungslimit Anbieter wechseln",
+  "ae0c05686dd1fc12": "Wenn ein Thread ein Nutzungslimit erreicht, wird er mit dem nächsten Anbieter in dieser Liste fortgesetzt, statt auf das Zurücksetzen zu warten. Die Unterhaltung zieht mit dem Thread um; ein anderes Konto oder ein anderer Anbieter übernimmt den Tool-Zustand der vorherigen Sitzung nicht.",
+  "8b553ce85b6d96b6": "Keine Ausweichreihenfolge.",
+  "ddf29f84de6ed10c": "Füge Anbieter in der Reihenfolge hinzu, in der sie versucht werden sollen. Ein limitierter Thread wechselt zum nächsten Eintrag nach seinem aktuellen Anbieter.",
+  "9366c4834b4fcf60": "Auf diesem Gerät nicht eingerichtet; das Failover überspringt ihn.",
+  "1f089b88d8447eb6": [
+    [
+      "provider"
+    ],
+    " nach oben verschieben"
+  ],
+  "224edbc635c7b80f": [
+    [
+      "provider"
+    ],
+    " nach unten verschieben"
+  ],
+  "6036666b69a80fd6": [
+    [
+      "provider"
+    ],
+    " entfernen"
+  ],
+  "6010201005a9818f": "Zur Reihenfolge hinzufügen",
+  "7672bd4b4a20da5e": "Anbieter zur Reihenfolge hinzufügen",
+  "b22cf644bc292776": "Anbieter wählen"
 }

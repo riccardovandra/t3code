@@ -37360,5 +37360,35 @@
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
   "b363f49b9e4eef89": "Connectez un serveur MCP Slack dans Réglages → Outils pour utiliser Comms.",
   "d8986a01f172920e": "Connectez Slack dans Réglages → Outils.",
-  "b50d6f75fec7a980": "Ajoutez un serveur MCP Slack ou Google dans Réglages → Outils, puis rouvrez Comms pour lire et répondre à Slack et Gmail ici."
+  "b50d6f75fec7a980": "Ajoutez un serveur MCP Slack ou Google dans Réglages → Outils, puis rouvrez Comms pour lire et répondre à Slack et Gmail ici.",
+  "0074c3875b7d3964": "Webhooks",
+  "ed2766bcd17e56b3": "Adresse HTTPS qui transmet /api/hooks à cet environnement, comme un Tailscale Funnel ou un proxy inverse. Les URL de webhook y sont affichées, sauf si T3 Connect en fournit une. Laissez vide pour l’adresse locale.",
+  "d76e2d0704e9ab7a": "Réinitialiser l’adresse publique du webhook",
+  "5450b07421d6a4ec": "Adresse publique du webhook non enregistrée",
+  "1392ed44dea42972": "Changer de fournisseur en cas de limite d’utilisation",
+  "ae0c05686dd1fc12": "Lorsqu’un fil atteint une limite d’utilisation, il continue sur le fournisseur suivant de cette liste au lieu d’attendre la réinitialisation. La conversation suit le fil ; un autre compte ou fournisseur ne conserve pas l’état des outils de la session précédente.",
+  "8b553ce85b6d96b6": "Aucun ordre de repli.",
+  "ddf29f84de6ed10c": "Ajoutez les fournisseurs dans l’ordre où les essayer. Un fil limité passe à l’entrée suivant son fournisseur actuel.",
+  "9366c4834b4fcf60": "Non configuré sur cet appareil ; le basculement l’ignore.",
+  "1f089b88d8447eb6": [
+    "Monter ",
+    [
+      "provider"
+    ]
+  ],
+  "224edbc635c7b80f": [
+    "Descendre ",
+    [
+      "provider"
+    ]
+  ],
+  "6036666b69a80fd6": [
+    "Retirer ",
+    [
+      "provider"
+    ]
+  ],
+  "6010201005a9818f": "Ajouter à l’ordre",
+  "7672bd4b4a20da5e": "Ajouter un fournisseur à l’ordre",
+  "b22cf644bc292776": "Choisir un fournisseur"
 }

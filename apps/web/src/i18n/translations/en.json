@@ -37573,5 +37573,37 @@
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
   "b363f49b9e4eef89": "Connect a Slack MCP server in Settings → Tools to use Comms.",
   "d8986a01f172920e": "Connect Slack in Settings → Tools.",
-  "b50d6f75fec7a980": "Add a Slack or Google MCP server in Settings → Tools, then reopen Comms to read and answer Slack and Gmail here."
+  "b50d6f75fec7a980": "Add a Slack or Google MCP server in Settings → Tools, then reopen Comms to read and answer Slack and Gmail here.",
+  "0074c3875b7d3964": "Webhooks",
+  "ed2766bcd17e56b3": "HTTPS address that forwards /api/hooks to this environment, such as a Tailscale Funnel or reverse proxy. Webhook URLs are shown on it unless T3 Connect gives one. Leave empty for the local address.",
+  "d76e2d0704e9ab7a": "Reset public webhook address",
+  "5450b07421d6a4ec": "Public webhook address not saved",
+  "1392ed44dea42972": "Switch provider on usage limit",
+  "ae0c05686dd1fc12": "When a thread hits a usage limit, continue it on the next provider in this list instead of waiting for the reset. The conversation moves with the thread; a different account or provider does not keep the previous session's tool state.",
+  "8b553ce85b6d96b6": "No fallback order.",
+  "ddf29f84de6ed10c": "Add providers in the order to try them. A limited thread moves to the next entry after its current provider.",
+  "9366c4834b4fcf60": "Not configured on this device; failover skips it.",
+  "1f089b88d8447eb6": [
+    "Move ",
+    [
+      "provider"
+    ],
+    " up"
+  ],
+  "224edbc635c7b80f": [
+    "Move ",
+    [
+      "provider"
+    ],
+    " down"
+  ],
+  "6036666b69a80fd6": [
+    "Remove ",
+    [
+      "provider"
+    ]
+  ],
+  "6010201005a9818f": "Add to order",
+  "7672bd4b4a20da5e": "Add provider to order",
+  "b22cf644bc292776": "Choose provider"
 }
