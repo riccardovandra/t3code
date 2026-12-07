@@ -60,7 +60,7 @@ Create and manage scheduled tasks in **Settings → Scheduled tasks** (web, desk
 
 ### Webhook automations
 
-Choose **On webhook** as a task's schedule to trigger runs from external services (e.g., GitHub PR or CI events). A public URL requires a [T3 Connect](./remote-access.md) tunnel; click **Rotate** to invalidate and replace the URL. If you publish the environment yourself (Tailscale Funnel, or a reverse proxy forwarding `/api/hooks`), set **Public webhook address** at the bottom of **Settings → Scheduled tasks** to that HTTPS origin; a T3 Connect URL takes priority when the environment has one.
+Choose **On webhook** as a task's schedule to trigger runs from external services (e.g., GitHub PR or CI events). A public URL requires a [T3 Connect](./remote-access.md) tunnel; click **Rotate** to invalidate and replace the URL. If you publish the environment yourself (Tailscale Funnel, or a reverse proxy forwarding `/api/hooks`), set **Public webhook address** in **Settings → UP Extensions** to that HTTPS origin; a T3 Connect URL takes priority when the environment has one.
 
 - **Prompt placeholders**: Insert `{{body.path}}`, `{{headers.name}}`, `{{query.name}}`, `{{body}}`, or `{{request}}`. Missing values render empty.
 - **Untrusted input protection**: Placeholder values are wrapped in `<webhook-data-…>` tags, and `$`/`@`/leading `/` tokens are neutralized so untrusted payloads can't invoke skills or commands.

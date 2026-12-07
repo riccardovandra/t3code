@@ -1,8 +1,3 @@
-/**
- * Fork: Settings → UP Extensions, the home for features this fork adds on top of upstream T3 Code,
- * kept off upstream's pages so syncs stay clean. S2 of the MCP gateway move adds the usage limit
- * failover and webhook address sections here.
- */
 import { useAtomValue } from "@effect/atom-react";
 import {
   DOCS_CLOUD_DISCONNECT_PATCH,
@@ -10,38 +5,166 @@ import {
   docsCloudConfig,
   docsCloudSettingsPatch,
 } from "@t3tools/client-runtime/docs-cloud";
-import { AuthProvidersManageScope, type EnvironmentId } from "@t3tools/contracts";
+import {
+  AuthProvidersManageScope,
+  AuthSettingsWriteScope,
+  type EnvironmentId,
+  normalizeWebhookPublicBaseUrl,
+  WEBHOOK_PUBLIC_BASE_URL_INVALID,
+} from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { type ReactNode, useState } from "react";
 
 import { requestConfirmDialog } from "../../confirmDialog";
 import { formatEnvironmentQueryError } from "../../state/query";
-import { serverEnvironment } from "../../state/server";
+import { providersIgnoringCheckedAtAtom, serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
-import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
+import { stackedThreadToast, toastManager } from "../ui/toast";
+import { providerClients } from "./providerDriverMeta";
+import { useSearchableSetting } from "./settingsSearch";
+import {
+  SettingResetButton,
+  SettingsPageContainer,
+  SettingsRow,
+  SettingsSection,
+} from "./settingsLayout";
 import { useSettingsScope } from "./SettingsScopeContext";
+import { UsageLimitFailoverSettings } from "./UsageLimitFailoverSettings";
+import {
+  useScopedSettings,
+  useScopedSettingsMixed,
+  useUpdateScopedSettings,
+} from "./useScopedSettings";
 
 export function UpExtensionsSettings() {
   const gt = useGT();
   const { environment } = useSettingsScope();
-  if (environment === null) {
-    return (
-      <SettingsPageContainer>
+  return (
+    <SettingsPageContainer>
+      {environment === null ? (
         <SettingsSection id="up-docs" title={gt`UP Docs`}>
           <SettingsRow title={gt`Connect an environment to set up UP Docs.`} />
         </SettingsSection>
-      </SettingsPageContainer>
-    );
-  }
-  return (
-    <SettingsPageContainer>
-      <UpDocsSection key={environment.environmentId} environmentId={environment.environmentId} />
+      ) : (
+        <>
+          <UpDocsSection
+            key={environment.environmentId}
+            environmentId={environment.environmentId}
+          />
+          <UsageLimitFailoverSection
+            key={`failover:${environment.environmentId}`}
+            environmentId={environment.environmentId}
+          />
+        </>
+      )}
+      <WebhookPublicBaseUrlSection />
     </SettingsPageContainer>
+  );
+}
+
+function UsageLimitFailoverSection({ environmentId }: { readonly environmentId: EnvironmentId }) {
+  const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
+  const serverProviders = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
+  const canWriteSettings = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
+  if (settings === null) return null;
+  // Disabled instances the user never configured are left out: failover skips them anyway.
+  const instances = serverProviders
+    .filter(
+      (provider) =>
+        provider.enabled || settings.providerInstances[provider.instanceId] !== undefined,
+    )
+    .map((provider) => ({
+      instanceId: provider.instanceId,
+      label:
+        provider.displayName ??
+        providerClients.get(provider.driver)?.label ??
+        String(provider.instanceId),
+    }));
+  return (
+    <UsageLimitFailoverSettings
+      environmentId={environmentId}
+      enabled={settings.usageLimitFailoverEnabled}
+      order={settings.usageLimitFailoverOrder}
+      instances={instances}
+      readOnly={!canWriteSettings}
+    />
+  );
+}
+
+function WebhookPublicBaseUrlSection() {
+  const gt = useGT();
+  const searchableSetting = useSearchableSetting();
+  const { scope, connectedEnvironments, targets } = useSettingsScope();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const mixed = useScopedSettingsMixed(["webhookPublicBaseUrl"]);
+  if (
+    scope.kind === "project" ||
+    scope.kind === "checkout" ||
+    connectedEnvironments.length === 0 ||
+    connectedEnvironments.some(
+      (environment) =>
+        environment.serverConfig?.environment.capabilities.webhookPublicBaseUrl !== true,
+    )
+  )
+    return null;
+  const scopeKey = targets.map((target) => target.environmentId).join(",");
+
+  return (
+    <SettingsSection title={gt`Webhooks`}>
+      <SettingsRow
+        {...searchableSetting("webhook-public-url")}
+        description={gt`HTTPS address that forwards /api/hooks to this environment, such as a Tailscale Funnel or reverse proxy. Webhook URLs are shown on it unless T3 Connect gives one. Leave empty for the local address.`}
+        serverScoped
+        settingKeys={["webhookPublicBaseUrl"]}
+        resetAction={
+          mixed || settings.webhookPublicBaseUrl !== "" ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset public webhook address`}
+              onClick={() => updateSettings({ webhookPublicBaseUrl: "" })}
+            />
+          ) : null
+        }
+        control={
+          <Input
+            key={`${scopeKey}:${mixed}:${settings.webhookPublicBaseUrl}`}
+            aria-label={gt`Public webhook address`}
+            type="url"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder={
+              mixed
+                ? gt({ context: "values differ across targets" })`Mixed`
+                : "https://example.com:8443"
+            }
+            defaultValue={mixed ? "" : settings.webhookPublicBaseUrl}
+            onBlur={(event) => {
+              const value = event.target.value.trim();
+              if (value === (mixed ? "" : settings.webhookPublicBaseUrl)) return;
+              const origin = value === "" ? "" : normalizeWebhookPublicBaseUrl(value);
+              if (origin === null) {
+                event.target.value = mixed ? "" : settings.webhookPublicBaseUrl;
+                toastManager.add(
+                  stackedThreadToast({
+                    type: "error",
+                    title: gt`Public webhook address not saved`,
+                    description: WEBHOOK_PUBLIC_BASE_URL_INVALID,
+                  }),
+                );
+                return;
+              }
+              event.target.value = origin;
+              updateSettings({ webhookPublicBaseUrl: origin });
+            }}
+          />
+        }
+      />
+    </SettingsSection>
   );
 }
 
