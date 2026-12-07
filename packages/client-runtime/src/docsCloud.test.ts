@@ -128,6 +128,18 @@ describe("docsCloudSettingsPatch", () => {
       ok: false,
       error: "token",
     });
+    const emptyHeader: McpServerConfig = {
+      enabled: true,
+      transport: {
+        type: "http",
+        url: `${BASE}/mcp`,
+        headers: [{ name: "Authorization", value: "", sensitive: true }],
+      },
+    };
+    expect(docsCloudSettingsPatch({ baseUrl: BASE, token: "", existing: emptyHeader })).toEqual({
+      ok: false,
+      error: "token",
+    });
   });
 
   it("disconnects by removing the server", () => {

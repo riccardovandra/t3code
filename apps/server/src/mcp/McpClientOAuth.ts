@@ -182,7 +182,7 @@ const tokenEndpointTrusted = (server: ResolvedMcpServer, issuer: string, endpoin
  * A grant serves the client and endpoints it was issued for: a settings change of client, issuer
  * or token endpoint retires it before anything is sent with it.
  */
-const grantMatches = (
+export const grantMatches = (
   server: ResolvedMcpServer,
   grant: {
     readonly configuredClient?: boolean | undefined;

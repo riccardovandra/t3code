@@ -158,7 +158,7 @@ describe("DocsCloudSendTo", () => {
     return Effect.gen(function* () {
       const error = yield* Effect.flip(send);
       assert.strictEqual(error._tag, "DocsCloudSendToError");
-      assert.strictEqual(error.message, "Connect Notion in Settings → MCP Servers.");
+      assert.strictEqual(error.message, "Connect Notion in Settings → Tools.");
       assert.deepStrictEqual(docsCloud.requests, []);
     }).pipe(
       Effect.provide(

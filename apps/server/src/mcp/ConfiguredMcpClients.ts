@@ -117,6 +117,28 @@ const authFailure = (server: ResolvedMcpServer, cause: unknown): FailureReason |
     : "needs_sign_in";
 };
 
+/**
+ * Adds T3's sign-in per request, so a pooled client follows refreshes and sign-outs; on a 401 it
+ * refreshes once, as the gateway does, since the server may have revoked the token early.
+ */
+const signedInFetch =
+  (oauth: McpClientOAuth.McpClientOAuth["Service"], server: ResolvedMcpServer): typeof fetch =>
+  async (input, init) => {
+    const send = (token: string) => {
+      const headers = new Headers(init?.headers);
+      headers.set("Authorization", `Bearer ${token}`);
+      // @effect-diagnostics-next-line globalFetch:off - the MCP SDK transport takes a fetch function.
+      return fetch(input, { ...init, headers });
+    };
+    const token = await Effect.runPromise(oauth.accessToken(server));
+    // @effect-diagnostics-next-line globalFetch:off - the MCP SDK transport takes a fetch function.
+    if (token === undefined) return fetch(input, init);
+    const response = await send(token);
+    if (response.status !== 401) return response;
+    const next = await Effect.runPromise(oauth.accessToken(server, token));
+    return next === undefined || next === token ? response : send(next);
+  };
+
 const make = Effect.gen(function* () {
   const settings = yield* ServerSettings.ServerSettingsService;
   const environment = yield* HostProcess.Environment;
@@ -154,19 +176,11 @@ const make = Effect.gen(function* () {
         ...(cause === undefined ? {} : { cause }),
       });
     const { transport } = server;
-    const signedIn =
-      transport.type === "http" && Option.isSome(oauth) && (yield* oauth.value.holdsToken(server))
-        ? yield* oauth.value.accessToken(server)
-        : undefined;
     const sdkTransport =
       transport.type === "http"
         ? new StreamableHTTPClientTransport(new URL(transport.url), {
-            requestInit: {
-              headers: {
-                ...mcpServerVariableRecord(transport.headers),
-                ...(signedIn === undefined ? {} : { Authorization: `Bearer ${signedIn}` }),
-              },
-            },
+            requestInit: { headers: mcpServerVariableRecord(transport.headers) },
+            ...(Option.isSome(oauth) ? { fetch: signedInFetch(oauth.value, server) } : {}),
           })
         : new StdioClientTransport({
             command: transport.command,

@@ -96,10 +96,16 @@ function UpDocsSection({ environmentId }: { readonly environmentId: EnvironmentI
       { variant: "destructive" },
     );
     if (!confirmed) return;
+    setError(null);
     setSaving(true);
     const result = await save({ environmentId, input: { patch: DOCS_CLOUD_DISCONNECT_PATCH } });
     setSaving(false);
-    if (result._tag === "Failure") setError(formatEnvironmentQueryError(result.cause, m));
+    if (result._tag === "Failure") {
+      setError(formatEnvironmentQueryError(result.cause, m));
+      return;
+    }
+    setToken("");
+    setBaseUrl(null);
   };
 
   const status = config ? (

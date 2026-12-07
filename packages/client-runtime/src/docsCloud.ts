@@ -72,11 +72,13 @@ export function docsCloudSettingsPatch(input: {
   const token = input.token.trim().replace(/^bearer\s+/i, "");
   const existingHeaders =
     input.existing?.transport.type === "http" ? input.existing.transport.headers : [];
-  const storedToken = existingHeaders.find(isAuthorization);
+  const storedToken = existingHeaders
+    .filter(isAuthorization)
+    .find((header) => header.valueRedacted === true || header.value !== "");
   if (token === "" && storedToken === undefined) return { ok: false, error: "token" };
   const authorization: McpServerVariable =
-    token === ""
-      ? storedToken!
+    token === "" && storedToken !== undefined
+      ? storedToken
       : { name: "Authorization", value: `Bearer ${token}`, sensitive: true };
   return {
     ok: true,

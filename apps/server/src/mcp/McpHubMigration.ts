@@ -25,6 +25,7 @@ import * as Schema from "effect/Schema";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as McpClientOAuth from "./McpClientOAuth.ts";
 import { parseCredentialDestination } from "./mcpUpstreamDestination.ts";
 
 export const HUB_FILE_NAME = "mcp-servers.json";
@@ -411,7 +412,7 @@ export const carryGrant = Effect.fn("McpHubMigration.carryGrant")(function* (ser
   if (discovered === null) return "pending" as const;
   if (discovered === undefined) return "not-carried" as const;
 
-  const grant = yield* encodeGrant({
+  const candidate = {
     accessToken: session.tokens.access_token,
     ...(session.tokens.refresh_token === undefined
       ? {}
@@ -425,7 +426,20 @@ export const carryGrant = Effect.fn("McpHubMigration.carryGrant")(function* (ser
     ...(discovered.basicAuthOnly ? { basicAuth: true } : {}),
     resource: url,
     url,
-  });
+  };
+  // Discovery took a while: the server may have changed, or the user signed in through T3.
+  const current = (yield* settings.getSettings).mcpServers[server.name];
+  if (current?.transport.type !== "http" || current.transport.url !== url) {
+    return "not-carried" as const;
+  }
+  if (Option.isSome(yield* secrets.get(key))) return "carried" as const;
+  // A grant McpClientOAuth would refuse to use is no sign-in at all.
+  if (
+    !McpClientOAuth.grantMatches({ name: server.name, transport: current.transport }, candidate)
+  ) {
+    return "not-carried" as const;
+  }
+  const grant = yield* encodeGrant(candidate);
   yield* secrets.set(key, new TextEncoder().encode(grant));
   return "carried" as const;
 });
@@ -434,11 +448,13 @@ export const carryGrant = Effect.fn("McpHubMigration.carryGrant")(function* (ser
 export const carryPendingGrants = Effect.fn("McpHubMigration.carryPendingGrants")(function* (
   marker: McpHubMigrationMarker,
 ) {
-  const pending = Object.entries(marker.grants).filter(([, state]) => state === "pending");
-  if (pending.length === 0) return marker;
   const { hubFile, markerFile } = yield* paths;
+  // Retries pass the first marker; earlier attempts may have settled some grants since.
+  const latest = (yield* readMarker(markerFile)) ?? marker;
+  const pending = Object.entries(latest.grants).filter(([, state]) => state === "pending");
+  if (pending.length === 0) return latest;
   const { servers } = yield* readHubServers(hubFile);
-  const grants = { ...marker.grants };
+  const grants = { ...latest.grants };
   for (const [name] of pending) {
     const server = servers.find((candidate) => candidate.name === name);
     grants[name] =
@@ -452,7 +468,7 @@ export const carryPendingGrants = Effect.fn("McpHubMigration.carryPendingGrants"
             ),
           );
   }
-  const next = { ...marker, grants };
+  const next = { ...latest, grants };
   yield* writeMarker(markerFile, next);
   yield* Effect.logInfo("MCP hub sign-ins", { grants });
   return next;

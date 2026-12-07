@@ -1281,8 +1281,17 @@ export function acpMcpContext(
   // own bearer. Agents without HTTP MCP drop those, so they reach them through the stdio bridge.
   const gatewayPrefix = `${session.endpoint}/up/`;
   const sourceServers = session.tools?.servers ?? [];
-  const isRouted = (server: ResolvedMcpServer) =>
-    server.transport.type === "http" && server.transport.url.startsWith(gatewayPrefix);
+  // Fork: a server whose only header is a bearer token, such as UP Docs, goes through the bridge
+  // too, with that header, so agents without HTTP MCP keep it.
+  const bridgeAuthorization = (server: ResolvedMcpServer) => {
+    if (server.transport.type !== "http") return undefined;
+    if (server.transport.url.startsWith(gatewayPrefix)) return session.authorizationHeader;
+    const [only, ...rest] = server.transport.headers;
+    return only?.name.toLowerCase() === "authorization" && rest.length === 0
+      ? only.value
+      : undefined;
+  };
+  const isRouted = (server: ResolvedMcpServer) => bridgeAuthorization(server) !== undefined;
   const bridgedUserServers: ReadonlyArray<EffectAcpSchema.McpServer> = [
     ...acpUserMcpServers(
       sourceServers.filter((server) => !isRouted(server)),
@@ -1298,7 +1307,7 @@ export function acpMcpContext(
           name: "T3_ACP_MCP_ENDPOINT",
           value: server.transport.type === "http" ? server.transport.url : "",
         },
-        { name: "T3_ACP_MCP_AUTHORIZATION", value: session.authorizationHeader },
+        { name: "T3_ACP_MCP_AUTHORIZATION", value: bridgeAuthorization(server) ?? "" },
       ],
     })),
   ];

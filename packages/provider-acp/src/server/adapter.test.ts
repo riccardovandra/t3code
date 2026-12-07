@@ -65,7 +65,11 @@ describe("acpMcpContext", () => {
           tools: {
             servers: servers.map((name) => ({
               name: McpServerName.make(name),
-              transport: { type: "http", url: `http://127.0.0.1:3773/mcp/up/${name}`, headers: [] },
+              transport: {
+                type: "http",
+                url: `https://${name}.example.com/mcp`,
+                headers: [{ name: "Authorization", value: "Bearer dct", sensitive: true }],
+              },
             })),
             disabledSkills: [],
             fingerprint: "",
@@ -77,7 +81,16 @@ describe("acpMcpContext", () => {
         undefined,
       );
     expect(context(["docs-cloud"]).docsCloud).toBe(true);
-    expect(context(["docs-cloud"]).servers.map((server) => server.name)).toContain("docs-cloud");
+    // A bearer-only server reaches agents without HTTP MCP through the bridge.
+    expect(
+      context(["docs-cloud"]).servers.find((server) => server.name === "docs-cloud"),
+    ).toMatchObject({
+      command: "/usr/bin/t3",
+      env: expect.arrayContaining([
+        { name: "T3_ACP_MCP_ENDPOINT", value: "https://docs-cloud.example.com/mcp" },
+        { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer dct" },
+      ]),
+    });
     expect(context(["notes"]).docsCloud).toBe(false);
   });
 });

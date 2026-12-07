@@ -18,7 +18,7 @@ import { callToolText, type CommsSourceAdapterFactory, listToolNames } from "./s
 
 const SLACK_SEND_TOOL = "conversations_add_message";
 export const SLACK_SEND_DISABLED =
-  "Sending is off for this Slack connection. Set SLACK_MCP_ADD_MESSAGE_TOOL=true in Settings → MCP servers.";
+  "Sending is off for this Slack connection. Set SLACK_MCP_ADD_MESSAGE_TOOL=true in Settings → Tools.";
 
 const CHANNEL_LIMIT = 999;
 // Listed apart: a workspace with ~1000 channels would push every DM past the limit.
