@@ -37486,5 +37486,35 @@
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
   "b363f49b9e4eef89": "Anslut en MCP-server för Slack under Inställningar → Verktyg för att använda Comms.",
   "d8986a01f172920e": "Anslut Slack under Inställningar → Verktyg.",
-  "b50d6f75fec7a980": "Lägg till en MCP-server för Slack eller Google under Inställningar → Verktyg och öppna Comms igen för att läsa och svara på Slack och Gmail här."
+  "b50d6f75fec7a980": "Lägg till en MCP-server för Slack eller Google under Inställningar → Verktyg och öppna Comms igen för att läsa och svara på Slack och Gmail här.",
+  "0074c3875b7d3964": "Webhooks",
+  "ed2766bcd17e56b3": "HTTPS-adress som vidarebefordrar /api/hooks till den här miljön, till exempel en Tailscale Funnel eller en omvänd proxy. Webhook-URL:er visas på den om inte T3 Connect ger en. Lämna tomt för den lokala adressen.",
+  "d76e2d0704e9ab7a": "Återställ offentlig webhook-adress",
+  "5450b07421d6a4ec": "Den offentliga webhook-adressen sparades inte",
+  "1392ed44dea42972": "Byt leverantör vid användningsgräns",
+  "ae0c05686dd1fc12": "När en tråd når en användningsgräns fortsätter den hos nästa leverantör i listan i stället för att vänta på återställningen. Konversationen följer med tråden; ett annat konto eller en annan leverantör behåller inte verktygsläget från föregående session.",
+  "8b553ce85b6d96b6": "Ingen reservordning.",
+  "ddf29f84de6ed10c": "Lägg till leverantörer i den ordning de ska provas. En begränsad tråd går vidare till posten efter sin nuvarande leverantör.",
+  "9366c4834b4fcf60": "Inte konfigurerad på den här enheten; failover hoppar över den.",
+  "1f089b88d8447eb6": [
+    "Flytta upp ",
+    [
+      "provider"
+    ]
+  ],
+  "224edbc635c7b80f": [
+    "Flytta ned ",
+    [
+      "provider"
+    ]
+  ],
+  "6036666b69a80fd6": [
+    "Ta bort ",
+    [
+      "provider"
+    ]
+  ],
+  "6010201005a9818f": "Lägg till i ordningen",
+  "7672bd4b4a20da5e": "Lägg till leverantör i ordningen",
+  "b22cf644bc292776": "Välj leverantör"
 }

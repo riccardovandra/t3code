@@ -1173,23 +1173,36 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("up docs cloud hosted documents editor api token url agents docs panel")],
   },
   {
+    id: "usage-limit-failover",
+    title: msg("Usage limit failover"),
+    to: "/settings/up-extensions",
+    targetId: "usage-limit-failover",
+    scope: "environment",
+    searchTerms: [
+      msg(
+        "failover fallback switch account provider instance usage limit exhausted rate limited order",
+      ),
+    ],
+    providerSettingsOnly: true,
+  },
+  {
+    id: "webhook-public-url",
+    title: msg("Public webhook address"),
+    to: "/settings/up-extensions",
+    targetId: "webhook-public-url",
+    scope: "environment",
+    searchTerms: [
+      msg("webhook public url base address https tailscale funnel reverse proxy tunnel"),
+    ],
+    providerSettingsOnly: true,
+  },
+  {
     id: "usage-providers",
     title: msg("Usage providers"),
     to: "/settings/providers",
     searchTerms: [
       msg(
         "usage sources CLIProxyAPI CLI proxy hub quota subscription limits management key add remove",
-      ),
-    ],
-    providerSettingsOnly: true,
-  },
-  {
-    id: "usage-limit-failover",
-    title: msg("Usage limit failover"),
-    to: "/settings/providers",
-    searchTerms: [
-      msg(
-        "failover fallback switch account provider instance usage limit exhausted rate limited order",
       ),
     ],
     providerSettingsOnly: true,
@@ -1230,15 +1243,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [
       msg("tools mcp server add edit remove sign in sign out oauth gateway connector token revoke"),
       msg("import mcp servers claude codex grok cursor kiro antigravity config"),
-    ],
-  },
-  {
-    id: "scheduled-tasks-webhook-public-url",
-    title: msg("Public webhook address"),
-    to: "/settings/scheduled-tasks",
-    scope: "environment-defaults",
-    searchTerms: [
-      msg("webhook public url base address https tailscale funnel reverse proxy tunnel"),
     ],
   },
   {

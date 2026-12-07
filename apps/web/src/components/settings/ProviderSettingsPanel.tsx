@@ -100,7 +100,6 @@ import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
 import { ProviderInstanceCard } from "./ProviderInstanceCard";
-import { UsageLimitFailoverSettings } from "./UsageLimitFailoverSettings";
 import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
@@ -1158,19 +1157,6 @@ export function EnvironmentProviderSettings({
         readOnly={readOnly}
       />
 
-      <UsageLimitFailoverSettings
-        environmentId={environmentId}
-        enabled={settings.usageLimitFailoverEnabled}
-        order={settings.usageLimitFailoverOrder}
-        instances={rows.map((row) => ({
-          instanceId: row.instanceId,
-          label:
-            row.explicitInstance?.displayName?.trim() ||
-            providerClients.get(row.driver)?.label ||
-            String(row.instanceId),
-        }))}
-        readOnly={readOnly}
-      />
       {/* The server drops text generators under a provider allow-list. */}
       {managedPolicy?.limits?.providers?.allowedDrivers === undefined ? (
         <TextGeneratorsSettings

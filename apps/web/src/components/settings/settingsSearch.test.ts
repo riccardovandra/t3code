@@ -101,22 +101,28 @@ describe("searchSettings", () => {
   });
 
   // Fork: UP Extensions holds the fork's own settings, listed right after Labs.
-  it("lists UP Extensions after Labs and finds UP Docs there", () => {
+  it("lists UP Extensions after Labs and finds the fork settings there", () => {
     const navPaths = settingsNavGroups(false, false).flatMap((group) => group.paths);
     expect(navPaths[navPaths.indexOf("/settings/labs") + 1]).toBe("/settings/up-extensions");
-    const found = searchSettings(
-      "up docs token",
-      filterAvailableSettingsSearchItems({
-        hasCloudPublicConfig: false,
-        hasEnvironment: true,
-        hasProviderSettingsEnvironment: true,
-        canManageLocalBackend: false,
-        isWslSettingsRowVisible: false,
-        hasThreadAutoSettlement: false,
-        hasMcpGatewayEnvironment: false,
-      }),
-    );
-    expect(found[0]).toMatchObject({ id: "up-docs", to: "/settings/up-extensions" });
+    const available = filterAvailableSettingsSearchItems({
+      hasCloudPublicConfig: false,
+      hasEnvironment: true,
+      hasProviderSettingsEnvironment: true,
+      canManageLocalBackend: false,
+      isWslSettingsRowVisible: false,
+      hasThreadAutoSettlement: false,
+      hasMcpGatewayEnvironment: false,
+    });
+    for (const [query, targetId] of [
+      ["up docs token", "up-docs"],
+      ["usage limit failover", "usage-limit-failover"],
+      ["public webhook address", "webhook-public-url"],
+    ] as const) {
+      expect(searchSettings(query, available)[0]).toMatchObject({
+        targetId,
+        to: "/settings/up-extensions",
+      });
+    }
   });
 
   it("matches query words across fields and ranks the strongest result first", () => {
