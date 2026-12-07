@@ -93,7 +93,12 @@ export function useUpdateEverything(
     lookUpNewest &&
       localUpdateVersion !== null &&
       cliReleaseChannelOf(APP_VERSION) !== "preview" &&
-      machines.every((machine) => machine.serverConfig?.managedPolicy === undefined)
+      machines.every(
+        (machine) =>
+          machine.serverConfig?.managedPolicy === undefined &&
+          // Fork: release-mirror servers install the fork build the app offers, never npm's.
+          machine.serverConfig?.environment.capabilities.serverReleaseMirror !== true,
+      )
       ? npmReleaseAtom(desktopUpdateChannelOf(APP_VERSION))
       : noRegistryLookupAtom,
   );

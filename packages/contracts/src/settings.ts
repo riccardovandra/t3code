@@ -1290,8 +1290,6 @@ export const PROJECT_SCOPED_SERVER_SETTING_KEYS = [
   "sidebarAutoSettleKeepPullRequests",
   "continueThreadsAfterServerUpdate",
   "responseStreamingMode",
-  "mcpServers",
-  "disabledSkills",
   "speechProjectCustomWords",
   "mcpServers",
   "disabledSkills",
