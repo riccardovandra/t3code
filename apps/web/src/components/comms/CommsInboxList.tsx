@@ -26,10 +26,10 @@ export function CommsInboxList(props: {
   const gt = useGT();
   const hints = commsSourceHints(props.sources);
   const sections = [
-    { key: "unread", title: gt("Unread"), entries: props.inbox.unread },
+    { key: "unread", title: gt`Unread`, entries: props.inbox.unread },
     {
       key: "recent",
-      title: gt("Recent", { $context: "list section of recently active conversations" }),
+      title: gt({ context: "list section of recently active conversations" })`Recent`,
       entries: props.inbox.recent,
     },
   ];
@@ -42,8 +42,8 @@ export function CommsInboxList(props: {
         ],
   );
   const tags = {
-    slack: { label: "S", title: gt("Slack"), variant: "info" },
-    gmail: { label: "M", title: gt("Mail"), variant: "success" },
+    slack: { label: "S", title: gt`Slack`, variant: "info" },
+    gmail: { label: "M", title: gt`Mail`, variant: "success" },
   } as const;
   if (rows.length === 0) {
     return props.pending ? null : (
@@ -53,7 +53,7 @@ export function CommsInboxList(props: {
     );
   }
   return (
-    <nav aria-label={gt("Conversations")} className="flex min-h-0 flex-1 flex-col">
+    <nav aria-label={gt`Conversations`} className="flex min-h-0 flex-1 flex-col">
       <LegendList<Row>
         data={rows}
         keyExtractor={rowKey}

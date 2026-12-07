@@ -4,7 +4,7 @@ import type {
   CommsSource,
   EnvironmentId,
 } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { T, part, plural, useGT } from "gt-react";
 import { Fragment, useState } from "react";
 
 import { useClientSettings } from "../../hooks/useSettings";
@@ -193,7 +193,7 @@ function MailMessageRow(props: { readonly message: CommsMessage } & CommsMessage
       </header>
       {message.to ? (
         <p className="truncate text-2xs text-muted-foreground">
-          {gt("to {recipients}", { recipients: message.to })}
+          {gt`to ${{ recipients: message.to }}`}
         </p>
       ) : null}
       <MessageText parts={splitMailText(body)} />
@@ -315,13 +315,17 @@ function MessageRow(
           size="micro"
           variant="link"
           onClick={() => props.onOpenThread(message)}
-          aria-label={gt("Open thread")}
+          aria-label={gt`Open thread`}
         >
           {message.replyCount
-            ? gt("{count, plural, one {{count} reply} other {{count} replies}}", {
-                count: message.replyCount,
-              })
-            : gt("View thread")}
+            ? gt`${plural(
+                { count: message.replyCount },
+                {
+                  one: part`${{ count: message.replyCount }} reply`,
+                  other: part`${{ count: message.replyCount }} replies`,
+                },
+              )}`
+            : gt`View thread`}
         </Button>
       ) : null}
       <MessageActions {...props} />

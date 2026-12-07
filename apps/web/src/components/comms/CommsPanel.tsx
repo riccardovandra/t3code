@@ -46,7 +46,7 @@ export function CommsPanel(props: {
 
   if (sources.length === 0) {
     return (
-      <section aria-label={gt("Comms")} className="flex flex-1 items-center justify-center p-6">
+      <section aria-label={gt`Comms`} className="flex flex-1 items-center justify-center p-6">
         {isPending ? (
           <Spinner />
         ) : (
@@ -92,13 +92,13 @@ function SourceChips(props: {
       ? [
           {
             id: COMMS_ALL_SOURCES,
-            name: gt("All", { $context: "source filter showing every source" }),
+            name: gt({ context: "source filter showing every source" })`All`,
           },
           ...props.sources,
         ]
       : props.sources;
   return (
-    <div className="flex flex-wrap gap-1 p-2" role="group" aria-label={gt("Sources")}>
+    <div className="flex flex-wrap gap-1 p-2" role="group" aria-label={gt`Sources`}>
       {chips.map((entry) => (
         <Button
           key={entry.id}
@@ -133,7 +133,7 @@ function CommsAllView(props: {
     return () => window.removeEventListener("focus", onFocus);
   }, []);
   return (
-    <section aria-label={gt("Comms")} className="@container/comms flex min-h-0 flex-1 flex-col">
+    <section aria-label={gt`Comms`} className="@container/comms flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1">
         <aside className="flex min-h-0 w-full flex-col @xl/comms:w-56 @xl/comms:shrink-0 @xl/comms:border-r">
           <div className="flex items-start">
@@ -148,7 +148,7 @@ function CommsAllView(props: {
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={gt("Refresh")}
+                aria-label={gt`Refresh`}
                 disabled={refreshing}
                 onClick={refresh}
               >
@@ -158,9 +158,7 @@ function CommsAllView(props: {
           </div>
           {loading.length > 0 ? (
             <p className="px-3 pb-1 text-2xs text-muted-foreground">
-              {gt("Loading {names}…", {
-                names: loading.map((feed) => feed.source.name).join(", "),
-              })}
+              {gt`Loading ${{ names: loading.map((feed) => feed.source.name).join(", ") }}…`}
             </p>
           ) : null}
           {failed.map((feed) => (
@@ -185,7 +183,7 @@ function CommsAllView(props: {
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={gt("Refresh")}
+              aria-label={gt`Refresh`}
               disabled={refreshing}
               onClick={refresh}
             >
@@ -311,12 +309,12 @@ function CommsSourceView(props: {
     const drafts = useComposerDraftStore.getState();
     const prompt = drafts.getComposerDraft(props.composerDraftTarget)?.prompt ?? "";
     drafts.setPrompt(props.composerDraftTarget, appendToPrompt(prompt, handoffBlock(messages)));
-    toastManager.add({ type: "success", title: gt("Added to composer. Review and send.") });
+    toastManager.add({ type: "success", title: gt`Added to composer. Review and send.` });
   };
   const handleNewThread = useNewThreadHandler();
   const startThread = (messages: ReadonlyArray<CommsMessage>) => {
     if (!props.projectId) {
-      toastManager.add({ type: "error", title: gt("Open a project thread to start a new one.") });
+      toastManager.add({ type: "error", title: gt`Open a project thread to start a new one.` });
       return;
     }
     // Drafted, not sent: the user reviews the message before an agent spends a turn on it.
@@ -338,7 +336,7 @@ function CommsSourceView(props: {
   const refreshing = conversationsQuery.isPending || latestQuery.isPending;
 
   return (
-    <section aria-label={gt("Comms")} className="@container/comms flex min-h-0 flex-1 flex-col">
+    <section aria-label={gt`Comms`} className="@container/comms flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1">
         <aside
           className={
@@ -379,7 +377,7 @@ function CommsSourceView(props: {
           <header className="flex items-center gap-1.5 border-b px-2 py-1.5">
             {conversation ? (
               <span className={location.threadId ? "flex" : "flex @xl/comms:hidden"}>
-                <Button size="icon-xs" variant="ghost" aria-label={gt("Back")} onClick={back}>
+                <Button size="icon-xs" variant="ghost" aria-label={gt`Back`} onClick={back}>
                   <ArrowLeftIcon />
                 </Button>
               </span>
@@ -387,14 +385,14 @@ function CommsSourceView(props: {
             <h2 className="min-w-0 flex-1 truncate text-xs font-semibold">
               {conversation
                 ? location.threadId
-                  ? gt("Thread in {name}", { name: conversation.name })
-                  : title || gt("(no subject)")
-                : gt("Select a conversation")}
+                  ? gt`Thread in ${{ name: conversation.name }}`
+                  : title || gt`(no subject)`
+                : gt`Select a conversation`}
             </h2>
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={gt("Refresh")}
+              aria-label={gt`Refresh`}
               disabled={refreshing}
               onClick={refreshAll}
             >
@@ -427,10 +425,10 @@ function CommsSourceView(props: {
                 threadId={location.threadId}
                 placeholder={
                   mail
-                    ? gt("Reply to {name}…", { name: conversation.name })
+                    ? gt`Reply to ${{ name: conversation.name }}…`
                     : location.threadId
-                      ? gt("Reply in thread…")
-                      : gt("Message {name}", { name: conversation.name })
+                      ? gt`Reply in thread…`
+                      : gt`Message ${{ name: conversation.name }}`
                 }
                 onSent={refreshAll}
               />

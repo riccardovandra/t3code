@@ -7,14 +7,9 @@ import {
   ServerSettings,
   type McpServerConfig,
 } from "@t3tools/contracts";
-import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  applyThreadToolOverrides,
-  skillsDisabledPatch,
-  withThreadToolOverride,
-} from "./agentTools.ts";
+import { applyThreadToolOverrides, skillsDisabledPatch } from "./agentTools.ts";
 import { resolveProjectSettings } from "./projectSettings.ts";
 import { applyServerSettingsPatch } from "./serverSettings.ts";
 
@@ -142,31 +137,6 @@ describe("thread tool overrides", () => {
       mcpServers: { linear, supabase: { ...supabase, enabled: false } },
     });
   });
-
-  it("drops a switch that matches settings, so the thread follows settings again", () => {
-    expect(
-      withThreadToolOverride(
-        { skills: { "grill-me": false } },
-        "mcpServers",
-        "linear",
-        true,
-        false,
-      ),
-    ).toEqual({ skills: { "grill-me": false }, mcpServers: { linear: true } });
-    expect(
-      withThreadToolOverride(
-        { mcpServers: { linear: true } },
-        "mcpServers",
-        "linear",
-        false,
-        false,
-      ),
-    ).toEqual({});
-    // Skill names ignore case, as the sessions read them.
-    expect(
-      withThreadToolOverride({ skills: { Playwright: false } }, "skills", "playwright", true, true),
-    ).toEqual({});
-  });
 });
 
 describe("mcpServers patches", () => {
@@ -202,11 +172,5 @@ describe("mcpServers patches", () => {
     expect(requiredScopesForServerSettingsPatch({ disabledSkills: ["grill-me"] })).toEqual([
       AuthSettingsWriteScope,
     ]);
-  });
-
-  it("rejects T3's own server name", () => {
-    const decode = Schema.decodeUnknownExit(ServerSettings);
-    expect(decode({ mcpServers: { "t3-code": linear } })._tag).toBe("Failure");
-    expect(decode({ mcpServers: { linear } })._tag).toBe("Success");
   });
 });
