@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { upstreamServersFor, withAgentDeviceEnvironment } from "./mcpSession.ts";
+import { withAgentDeviceEnvironment } from "./mcpSession.ts";
 
 describe("device CLI environment", () => {
   it("preserves provider credentials and commands while routing devices to the owned daemon", () => {
@@ -20,22 +20,5 @@ describe("device CLI environment", () => {
       AGENT_DEVICE_DAEMON_BASE_URL: "http://127.0.0.1:9000",
       AGENT_DEVICE_DAEMON_AUTH_TOKEN: "fixture-device",
     });
-  });
-});
-
-describe("configured MCP servers", () => {
-  const config = {
-    upstreamServers: [{ name: "notion", endpoint: "http://127.0.0.1:1/mcp/upstream/notion-id" }],
-  };
-
-  it("offers them to sessions that can write", () => {
-    expect(upstreamServersFor(config, { sandboxPolicy: { type: "workspaceWrite" } })).toEqual(
-      config.upstreamServers,
-    );
-    expect(upstreamServersFor(config, undefined)).toEqual(config.upstreamServers);
-  });
-
-  it("withholds them from read-only sandboxes", () => {
-    expect(upstreamServersFor(config, { sandboxPolicy: { type: "readOnly" } })).toEqual([]);
   });
 });

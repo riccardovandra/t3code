@@ -28,9 +28,9 @@ import {
   type ProviderRequestKind,
   type ProviderThreadId,
   type ProviderUserInputAnswers,
+  type RuntimeMode,
   mcpServerVariableRecord,
   type ResolvedMcpServer,
-  type RuntimeMode,
   type RuntimeRequestId,
   type ThreadTokenUsageSnapshot,
   type ThreadId,
@@ -46,7 +46,6 @@ import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 import { looksLikeInterimNarration } from "@t3tools/shared/orchestrationV2Timeline";
 import { type SelfInvocation, selfInvocationArgs } from "@t3tools/shared/nodeRuntime";
-import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import {
   compactDynamicToolOutput,
@@ -56,6 +55,7 @@ import {
   omitToolOutputImageData,
   toolOutputImages,
 } from "@t3tools/shared/toolOutput";
+import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 import { FILE_HEADERS_ONLY, formatPatch, structuredPatch } from "diff";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -1181,6 +1181,7 @@ function negotiatedCapabilities(
 interface AcpMcpContext {
   readonly servers: ReadonlyArray<EffectAcpSchema.McpServer>;
   readonly acpServers: ReadonlyArray<EffectAcpSchema.McpServer>;
+  /** Docs Cloud is among the user servers every list above carries. */
   readonly docsCloud: boolean;
   readonly httpServers: ReadonlyArray<EffectAcpSchema.McpServer>;
   readonly processEnvironment?: NodeJS.ProcessEnv;
@@ -1195,28 +1196,6 @@ function mcpToolExposureMode(
 ): McpProviderSession.McpToolExposureMode | undefined {
   if (deferMcpTools === "proxy") return "deferred-proxy";
   return deferMcpTools === true ? "deferred" : undefined;
-}
-
-function acpMcpBridgeServer(
-  self: SelfInvocation,
-  name: string,
-  endpoint: string,
-  authorization: string,
-  toolExposure?: "deferred-proxy",
-): EffectAcpSchema.McpServer {
-  return {
-    name,
-    command: self.command,
-    args: [...selfInvocationArgs(self, ["acp-mcp-bridge"])],
-    env: [
-      { name: "ELECTRON_RUN_AS_NODE", value: "1" },
-      { name: "T3_ACP_MCP_ENDPOINT", value: endpoint },
-      { name: "T3_ACP_MCP_AUTHORIZATION", value: authorization },
-      ...(toolExposure === undefined
-        ? []
-        : [{ name: "T3_ACP_MCP_TOOL_EXPOSURE", value: toolExposure }]),
-    ],
-  };
 }
 
 // A GUI-subsystem executable (packaged Windows desktop) does not hold the console, so PowerShell
@@ -1285,7 +1264,6 @@ function acpUserMcpServers(
 export function acpMcpContext(
   session: McpProviderSession.McpProviderSessionConfig | undefined,
   self: SelfInvocation,
-  runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy,
   mcpOverHttp: boolean | undefined,
   deferMcpTools: boolean | "proxy" | undefined,
   callLauncher: string | undefined,
@@ -1296,11 +1274,6 @@ export function acpMcpContext(
   }
   const exposure = mcpToolExposureMode(deferMcpTools);
   const bridgeToolExposure = exposure === "deferred-proxy" ? exposure : undefined;
-  // The MCP-over-ACP bridge reaches only T3's own endpoint, so hub servers use the stdio bridge.
-  const upstreams = McpProviderSession.upstreamServersFor(session, runtimePolicy);
-  const upstreamServers = upstreams.map((server) =>
-    acpMcpBridgeServer(self, server.name, server.endpoint, session.authorizationHeader),
-  );
   // Both lists carry them: an agent that takes T3's server over ACP or HTTP
   // gets only that list, so the user's servers would otherwise be lost.
   const userServers = acpUserMcpServers(session.tools?.servers ?? [], resolveCommand);
@@ -1332,21 +1305,22 @@ export function acpMcpContext(
   // codex-acp 1.2.0 and pi-acp drop injected HTTP servers, so HTTP is opt-in per flavor.
   return {
     servers: [
-      acpMcpBridgeServer(
-        self,
-        "t3-code",
-        session.endpoint,
-        session.authorizationHeader,
-        bridgeToolExposure,
-      ),
-      ...upstreamServers,
+      {
+        name: "t3-code",
+        command: self.command,
+        args: [...selfInvocationArgs(self, ["acp-mcp-bridge"])],
+        env: [
+          { name: "ELECTRON_RUN_AS_NODE", value: "1" },
+          { name: "T3_ACP_MCP_ENDPOINT", value: session.endpoint },
+          { name: "T3_ACP_MCP_AUTHORIZATION", value: session.authorizationHeader },
+          ...(bridgeToolExposure === undefined
+            ? []
+            : [{ name: "T3_ACP_MCP_TOOL_EXPOSURE", value: bridgeToolExposure }]),
+        ],
+      },
       ...bridgedUserServers,
     ],
-    acpServers: [
-      { type: "acp", name: "t3-code", serverId: "t3-code" },
-      ...upstreamServers,
-      ...bridgedUserServers,
-    ],
+    acpServers: [{ type: "acp", name: "t3-code", serverId: "t3-code" }, ...bridgedUserServers],
     httpServers:
       mcpOverHttp === true
         ? [
@@ -1361,11 +1335,10 @@ export function acpMcpContext(
                   : [{ name: McpProviderSession.MCP_TOOL_EXPOSURE_HEADER, value: exposure }]),
               ],
             },
-            ...upstreamServers,
             ...userServers,
           ]
         : [],
-    docsCloud: hasDocsCloud(upstreams),
+    docsCloud: hasDocsCloud(sourceServers),
     endpoint: session.endpoint,
     authorization: session.authorizationHeader,
     ...(bridgeToolExposure === undefined ? {} : { bridgeToolExposure }),
@@ -2725,20 +2698,10 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           }
         }),
     ).pipe(Effect.map((pairs) => new Map(pairs)));
-  const readThreadMcpContext = (
-    threadId: ThreadId | null,
-    runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy,
-  ) =>
+  const readMcpContext = (threadId: ThreadId | null) =>
     threadId === null
       ? Effect.succeed(
-          acpMcpContext(
-            undefined,
-            self,
-            runtimePolicy,
-            flavor.mcpOverHttp,
-            flavor.deferMcpTools,
-            callLauncher,
-          ),
+          acpMcpContext(undefined, self, flavor.mcpOverHttp, flavor.deferMcpTools, callLauncher),
         )
       : Effect.gen(function* () {
           const session = yield* mcpSessions.read(threadId);
@@ -2746,7 +2709,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           return acpMcpContext(
             session,
             self,
-            runtimePolicy,
             flavor.mcpOverHttp,
             flavor.deferMcpTools,
             callLauncher,
@@ -2780,9 +2742,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
     openSession: Effect.fn("AcpAdapterV2.openSession")(
       function* (input: ProviderAdapter.ProviderAdapterV2OpenSessionInput) {
         const sessionScope = yield* Effect.scope;
-        // Every runtime this session spawns carries the MCP servers it opened with.
-        const readMcpContext = (threadId: ThreadId | null) =>
-          readThreadMcpContext(threadId, input.runtimePolicy);
         let itemIdentityVersion: 2 | undefined =
           input.initialProviderItemIdentityVersion ??
           (input.initialNativeThreadId === undefined ? 2 : undefined);

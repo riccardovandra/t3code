@@ -62,7 +62,6 @@ import { TestClock } from "effect/testing";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import packageJson from "../../../package.json" with { type: "json" };
-import type * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -4232,6 +4231,98 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         "injected T3 context that Codex kept in its compacted history",
       );
     }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
+  it.effect("uses the Docs Cloud section when the session injects a docs-cloud server", () =>
+    Effect.gen(function* () {
+      const scenario = "docs-cloud-instructions";
+      const nativeThreadId = "docs-cloud-thread";
+      const nativeTurnId = "docs-cloud-turn";
+      yield* (yield* McpProviderSessions.McpProviderSessions).set({
+        environmentId: EnvironmentId.make("test"),
+        threadId: ThreadId.make(`thread-${scenario}`),
+        providerSessionId: `provider-session-${scenario}`,
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        endpoint: "http://127.0.0.1:43123/mcp",
+        authorizationHeader: "Bearer test",
+        browserToolsAvailable: true,
+        tools: {
+          servers: [
+            {
+              name: "docs-cloud",
+              transport: {
+                type: "http",
+                url: "http://127.0.0.1:43123/mcp/up/docs-cloud",
+                headers: [],
+              },
+            },
+          ],
+          disabledSkills: [],
+          fingerprint: "docs-cloud",
+        },
+      });
+      const params = yield* CodexAdapterV2.buildCodexTurnStartParams({
+        nativeThreadId,
+        codexInput: [{ type: "text", text: "work" }],
+        runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
+        modelSelection: CODEX_TEST_MODEL_SELECTION,
+        hasT3Mcp: true,
+        docsCloudAvailable: true,
+      });
+      const entries = codexReplayPreamble({ nativeThreadId, nativeTurnId, prompt: "work" });
+      const starts: Array<typeof CodexClient.V2TurnStartParams.Type> = [];
+      const harness = yield* makeCodexReplayHarness(
+        makeCodexReplayTranscript({
+          scenario,
+          entries: [
+            ...entries.slice(0, 5),
+            { type: "expect_outbound", frame: { id: 3, method: "turn/start", params } },
+            ...entries.slice(6),
+            {
+              type: "emit_inbound",
+              frame: {
+                method: "turn/completed",
+                params: {
+                  threadId: nativeThreadId,
+                  turn: makeCodexReplayTurn({ id: nativeTurnId, status: "completed" }),
+                },
+              },
+            },
+          ],
+        }),
+        undefined,
+        (method, requestParams) =>
+          Effect.sync(() => {
+            if (method === "turn/start")
+              starts.push(requestParams as typeof CodexClient.V2TurnStartParams.Type);
+          }),
+      );
+      yield* harness.runtime.startTurn(
+        makeCodexTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make(scenario),
+          text: "work",
+        }),
+      );
+      yield* harness.firstTerminal;
+      const context = Object.values(starts[0]?.additionalContext ?? {})
+        .map((entry) => entry.value)
+        .join("\n");
+      assert.include(context, "Docs live in Docs Cloud");
+      assert.notInclude(context, "Docs Cloud's tools are not available");
+    }).pipe(
+      Effect.scoped,
       Effect.provide(
         Layer.mergeAll(
           IdAllocator.layer,
@@ -12719,132 +12810,5 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         ),
       ),
     );
-  });
-});
-
-describe("CodexAdapterV2 configured MCP servers", () => {
-  const mcpServerKeys = (config: Readonly<Record<string, unknown>>) =>
-    Object.keys(config).filter((key) => key.startsWith("mcp_servers."));
-  const mcpSession = {
-    environmentId: EnvironmentId.make("environment-codex-upstream"),
-    threadId: ThreadId.make("thread-codex-upstream"),
-    providerSessionId: "mcp-session-codex-upstream",
-    providerInstanceId: ProviderInstanceId.make("codex"),
-    endpoint: "http://127.0.0.1:43123/mcp",
-    authorizationHeader: "Bearer thread-token",
-    browserToolsAvailable: true,
-    upstreamServers: [
-      { name: "notion", endpoint: "http://127.0.0.1:43123/mcp/upstream/server-notion" },
-    ],
-  };
-  const runtimePolicy = {
-    runtimeMode: "full-access",
-    interactionMode: "default",
-    cwd: null,
-  } as const;
-
-  it("adds each server to mcp_servers with the thread credential", () => {
-    const { config } = CodexAdapterV2.codexThreadRuntimeParams({
-      threadId: null,
-      mcpSession,
-      runtimePolicy,
-    });
-
-    assert.deepEqual(mcpServerKeys(config), [
-      "mcp_servers.t3-code",
-      "mcp_servers.t3-code-direct",
-      "mcp_servers.notion",
-    ]);
-    assert.deepEqual(config["mcp_servers.notion"], {
-      url: "http://127.0.0.1:43123/mcp/upstream/server-notion",
-      http_headers: { Authorization: "Bearer thread-token" },
-    });
-  });
-
-  it("offers no configured servers to a read-only sandbox", () => {
-    const { config } = CodexAdapterV2.codexThreadRuntimeParams({
-      threadId: null,
-      mcpSession,
-      runtimePolicy: { ...runtimePolicy, sandboxPolicy: { type: "readOnly" } },
-    });
-
-    assert.deepEqual(mcpServerKeys(config), ["mcp_servers.t3-code", "mcp_servers.t3-code-direct"]);
-  });
-
-  it("leaves a server the user configured in Codex under the same name alone", () => {
-    const { config } = CodexAdapterV2.codexThreadRuntimeParams({
-      threadId: null,
-      mcpSession: {
-        ...mcpSession,
-        upstreamServers: [
-          ...mcpSession.upstreamServers,
-          { name: "google", endpoint: "http://127.0.0.1:43123/mcp/upstream/server-google" },
-        ],
-      },
-      runtimePolicy,
-      userMcpServerNames: new Set(["google"]),
-    });
-
-    assert.deepEqual(mcpServerKeys(config), [
-      "mcp_servers.t3-code",
-      "mcp_servers.t3-code-direct",
-      "mcp_servers.notion",
-    ]);
-  });
-
-  it("adds the user's servers and disabled skills to thread config", () => {
-    const threadId = ThreadId.make("thread-codex-user-tools");
-    const toolsSession: McpProviderSession.McpProviderSessionConfig = {
-      environmentId: EnvironmentId.make("environment-codex-user-tools"),
-      threadId,
-      providerSessionId: "mcp-session-codex-user-tools",
-      providerInstanceId: ProviderInstanceId.make("codex"),
-      endpoint: "http://127.0.0.1:43123/mcp",
-      authorizationHeader: "Bearer secret-codex-token",
-      browserToolsAvailable: true,
-      tools: {
-        servers: [
-          {
-            name: "linear",
-            transport: {
-              type: "http",
-              url: "https://mcp.linear.app/mcp",
-              headers: [{ name: "Authorization", value: "Bearer lin", sensitive: true }],
-            },
-          },
-        ],
-        disabledSkills: ["grill-me"],
-        fingerprint: "a",
-      },
-    };
-
-    const { config } = CodexAdapterV2.codexThreadRuntimeParams({
-      threadId: null,
-      mcpSession: toolsSession,
-    });
-    assert.deepEqual(mcpServerKeys(config), [
-      "mcp_servers.linear",
-      "mcp_servers.t3-code",
-      "mcp_servers.t3-code-direct",
-    ]);
-    assert.deepEqual(config["mcp_servers.linear"], {
-      url: "https://mcp.linear.app/mcp",
-      http_headers: { Authorization: "Bearer lin" },
-    });
-    assert.deepEqual(config.skills, { config: [{ name: "grill-me", enabled: false }] });
-  });
-
-  it("reads the user's Codex MCP server names from config/read", () => {
-    assert.deepEqual(
-      [
-        ...CodexAdapterV2.codexConfiguredMcpServerNames({
-          config: { mcp_servers: { google: { command: "uvx" }, railway: { url: "x" } } },
-          origins: {},
-        }),
-      ],
-      ["google", "railway"],
-    );
-    assert.equal(CodexAdapterV2.codexConfiguredMcpServerNames({ config: {} }).size, 0);
-    assert.equal(CodexAdapterV2.codexConfiguredMcpServerNames(null).size, 0);
   });
 });

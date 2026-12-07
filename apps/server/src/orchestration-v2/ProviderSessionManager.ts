@@ -60,7 +60,6 @@ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderS
 import {
   EMPTY_MCP_PROVIDER_SESSION_TOOLS,
   type McpProviderSessionTools,
-  type McpUpstreamServerEntry,
 } from "@t3tools/provider-core/server/mcpSession";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as McpGateway from "../mcp/McpGateway.ts";
@@ -72,7 +71,6 @@ import {
 import { readLoginShellVariables } from "../os-jank.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
-import * as McpServerRegistry from "../mcpHub/McpServerRegistry.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
 import {
@@ -506,33 +504,6 @@ export const layerWithOptions = (
       /** Unreadable settings must preserve explicit browser-access opt-outs. */
       const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
       const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
-      const mcpServerRegistry = yield* Effect.serviceOption(McpServerRegistry.McpServerRegistry);
-      /**
-       * Read at every prepare so a session opened after an edit sees it; a
-       * running provider keeps the list it started with. Servers that still
-       * need sign-in are injected anyway: a call reports it, and nothing has to
-       * be re-injected once the user signs in.
-       */
-      const upstreamServers = (
-        endpoint: string,
-      ): Effect.Effect<ReadonlyArray<McpUpstreamServerEntry>> =>
-        Option.isNone(mcpServerRegistry)
-          ? Effect.succeed([])
-          : mcpServerRegistry.value.list.pipe(
-              Effect.map(({ servers }) =>
-                servers
-                  .filter((server) => server.enabled)
-                  .map((server) => ({
-                    name: server.name,
-                    endpoint: `${endpoint}/upstream/${server.id}`,
-                  })),
-              ),
-              Effect.catch((cause) =>
-                Effect.logWarning("Could not read configured MCP servers; injecting none.", {
-                  cause,
-                }).pipe(Effect.as([])),
-              ),
-            );
       const spawner = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
       const withEnvironmentReferences = Effect.fn(
         "ProviderSessionManagerV2.withEnvironmentReferences",
@@ -837,7 +808,6 @@ export const layerWithOptions = (
                     yield* Effect.gen(function* () {
                       yield* mcpSessions.set({
                         ...existing,
-                        upstreamServers: yield* upstreamServers(existing.endpoint),
                         ...gatewaySignInRequiredFor(threadId),
                         tools: yield* routeThroughGateway(
                           threadId,
@@ -878,7 +848,6 @@ export const layerWithOptions = (
                 });
                 yield* mcpSessions.set({
                   ...credential.config,
-                  upstreamServers: yield* upstreamServers(credential.config.endpoint),
                   ...gatewaySignInRequiredFor(threadId),
                   tools: yield* routeThroughGateway(
                     threadId,

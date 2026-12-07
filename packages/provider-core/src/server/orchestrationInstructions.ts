@@ -1,21 +1,24 @@
 import type { ProviderInteractionMode } from "@t3tools/contracts";
 import type { McpToolExposureMode } from "./mcpSession.ts";
 
-/** The MCP hub entry name that connects an environment to Docs Cloud. */
+/**
+ * Docs Cloud is the settings.json MCP server named `docs-cloud`. It keeps that name whether it
+ * reaches the agent directly or through T3's gateway.
+ */
 export const DOCS_CLOUD_MCP_SERVER_NAME = "docs-cloud";
 
-/** Whether a session's configured MCP servers include Docs Cloud. */
+/** Whether Docs Cloud is among the user servers an adapter injects into this session. */
 export const hasDocsCloud = (servers: ReadonlyArray<{ readonly name: string }>): boolean =>
   servers.some((server) => server.name === DOCS_CLOUD_MCP_SERVER_NAME);
 
-// Adapters pick the Docs section from the session's own hub servers: a read-only session gets
-// none even where the environment connects Docs Cloud. Project-file `docs_*` tools are in every
+// Adapters pick the Docs section from the user servers they actually inject into the session, so
+// a session that drops them gets the no-cloud section. Project-file `docs_*` tools are in every
 // session, so both sections describe them the same way.
 const PROJECT_FILES_PARAGRAPH = `Markdown files under the project's \`docs/\` folder are project files: the user also sees them in the Docs panel, inside Docs Cloud, and comments on them there. \`docs_list\` lists them with their open comment counts, \`docs_read\` returns one with its open comments, \`docs_list_comments\` lists comments across files, and \`docs_open\` shows a file in the Docs panel. Change a file with your file tools. To address a comment, edit the file, then reply with \`docs_comment_reply\` saying what changed; resolve a thread with \`docs_comment_resolve\` only when asked or when you started it. \`docs_comment_create\` leaves a comment anchored to a short quote of the file's visible text, without markdown syntax.`;
 
 const NO_CLOUD_DOCS_SECTION = `### Docs
 
-Docs Cloud's tools are not available in this session. When the user asks for a document, plan, spec, report, or notes to keep, write it as a markdown file under \`docs/\` with your file tools, then show it with \`docs_open\`; if this session cannot write files, put it in your reply instead. The user reads these files in the Docs panel when Docs Cloud is connected in Settings → MCP servers.
+Docs Cloud's tools are not available in this session. When the user asks for a document, plan, spec, report, or notes to keep, write it as a markdown file under \`docs/\` with your file tools, then show it with \`docs_open\`; if this session cannot write files, put it in your reply instead. The user reads these files in the Docs panel when Docs Cloud is connected in Settings → UP Extensions.
 
 ${PROJECT_FILES_PARAGRAPH}`;
 

@@ -80,8 +80,7 @@ describe("searchSettings", () => {
     }
   });
 
-  // Fork: Tools holds Skills, so it stays listed; MCP servers have their own page.
-  it("keeps Tools in nav and finds MCP servers whether or not the Labs MCP gateway is on", () => {
+  it("shows the Tools page in nav and search only when an environment has the Labs MCP gateway on", () => {
     for (const enabled of [false, true]) {
       const navPaths = settingsNavGroups(false, enabled).flatMap((group) => group.paths);
       const searchPaths = searchSettings(
@@ -96,9 +95,28 @@ describe("searchSettings", () => {
           hasMcpGatewayEnvironment: enabled,
         }),
       ).map((item) => item.to);
-      expect(navPaths.includes("/settings/tools")).toBe(true);
-      expect(searchPaths.includes("/settings/mcp-servers")).toBe(true);
+      expect(navPaths.includes("/settings/tools")).toBe(enabled);
+      expect(searchPaths.includes("/settings/tools")).toBe(enabled);
     }
+  });
+
+  // Fork: UP Extensions holds the fork's own settings, listed right after Labs.
+  it("lists UP Extensions after Labs and finds UP Docs there", () => {
+    const navPaths = settingsNavGroups(false, false).flatMap((group) => group.paths);
+    expect(navPaths[navPaths.indexOf("/settings/labs") + 1]).toBe("/settings/up-extensions");
+    const found = searchSettings(
+      "up docs token",
+      filterAvailableSettingsSearchItems({
+        hasCloudPublicConfig: false,
+        hasEnvironment: true,
+        hasProviderSettingsEnvironment: true,
+        canManageLocalBackend: false,
+        isWslSettingsRowVisible: false,
+        hasThreadAutoSettlement: false,
+        hasMcpGatewayEnvironment: false,
+      }),
+    );
+    expect(found[0]).toMatchObject({ id: "up-docs", to: "/settings/up-extensions" });
   });
 
   it("matches query words across fields and ranks the strongest result first", () => {

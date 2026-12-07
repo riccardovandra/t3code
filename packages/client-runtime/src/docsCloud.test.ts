@@ -1,34 +1,29 @@
-import type { McpServerEntry, McpServerId } from "@t3tools/contracts";
+import type { McpServerConfig } from "@t3tools/contracts";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   DOCS_CLOUD_DIAGRAM_COMMENTS_FEATURE,
+  DOCS_CLOUD_DISCONNECT_PATCH,
   docsCloudBaseUrl,
   docsCloudConfig,
   docsCloudPath,
+  docsCloudSettingsPatch,
   docsCloudToolEvent,
-  docsCloudUpsertInput,
   docsCloudWorkBrief,
   isDocsCloudDiagramComment,
   parseDocsCloudFrameRequest,
 } from "./docsCloud.ts";
 
 const BASE = "https://docs.example.com";
-const serverId = "docs-1" as McpServerId;
+/** As a client reads it: the token redacted, its value in the server's secret store. */
+const storedToken = { name: "Authorization", value: "", sensitive: true, valueRedacted: true };
 
-function entry(patch: Partial<McpServerEntry> = {}): McpServerEntry {
+function server(enabled = true): McpServerConfig {
   return {
-    id: serverId,
-    name: "docs-cloud",
-    enabled: true,
-    transport: { type: "http", url: `${BASE}/mcp` },
-    auth: { type: "header", header: "Authorization" },
-    createdAt: "2026-10-23T00:00:00.000Z",
-    updatedAt: "2026-10-23T00:00:00.000Z",
-    status: { state: "idle" },
-    ...patch,
-  } as McpServerEntry;
+    enabled,
+    transport: { type: "http", url: `${BASE}/mcp`, headers: [storedToken] },
+  };
 }
 
 const tab = {
@@ -44,54 +39,99 @@ const mcpResult = (value: unknown) => ({
 });
 
 describe("docsCloudConfig", () => {
-  it("reads the app origin from the hub entry", () => {
-    expect(docsCloudConfig([entry()])).toEqual({ serverId, baseUrl: BASE, enabled: true });
-    expect(docsCloudConfig([entry({ name: "notion" as McpServerEntry["name"] })])).toBeNull();
-    expect(docsCloudConfig([])).toBeNull();
+  it("reads the app origin from the settings server named docs-cloud", () => {
+    expect(docsCloudConfig({ "docs-cloud": server() })).toEqual({
+      baseUrl: BASE,
+      enabled: true,
+      hasToken: true,
+    });
+    expect(docsCloudConfig({ notion: server() })).toBeNull();
+    expect(docsCloudConfig({})).toBeNull();
+    expect(docsCloudConfig(undefined)).toBeNull();
   });
 });
 
 describe("docsCloudBaseUrl", () => {
-  it("is null while the hub entry is disabled", () => {
-    expect(docsCloudBaseUrl([entry()])).toBe(BASE);
-    expect(docsCloudBaseUrl([entry({ enabled: false })])).toBeNull();
-    expect(docsCloudBaseUrl([])).toBeNull();
+  it("is null while the server is disabled", () => {
+    expect(docsCloudBaseUrl({ "docs-cloud": server() })).toBe(BASE);
+    expect(docsCloudBaseUrl({ "docs-cloud": server(false) })).toBeNull();
+    expect(docsCloudBaseUrl({})).toBeNull();
   });
 });
 
-describe("docsCloudUpsertInput", () => {
-  it("registers the MCP endpoint with a bearer header", () => {
+describe("docsCloudSettingsPatch", () => {
+  it("saves the MCP endpoint with the token as a sensitive bearer header", () => {
     expect(
-      docsCloudUpsertInput({ baseUrl: `${BASE}/library/`, token: " dct_abc ", existing: null }),
+      docsCloudSettingsPatch({
+        baseUrl: `${BASE}/library/`,
+        token: " dct_abc ",
+        existing: undefined,
+      }),
     ).toEqual({
       ok: true,
-      input: {
-        name: "docs-cloud",
-        transport: { type: "http", url: `${BASE}/mcp` },
-        auth: { type: "header", header: "Authorization", secret: "Bearer dct_abc" },
+      patch: {
+        mcpServers: {
+          "docs-cloud": {
+            enabled: true,
+            transport: {
+              type: "http",
+              url: `${BASE}/mcp`,
+              headers: [{ name: "Authorization", value: "Bearer dct_abc", sensitive: true }],
+            },
+          },
+        },
       },
     });
     expect(
-      docsCloudUpsertInput({ baseUrl: BASE, token: "Bearer dct_abc", existing: null }),
-    ).toMatchObject({ ok: true, input: { auth: { secret: "Bearer dct_abc" } } });
+      docsCloudSettingsPatch({ baseUrl: BASE, token: "Bearer dct_abc", existing: undefined }),
+    ).toMatchObject({
+      ok: true,
+      patch: {
+        mcpServers: { "docs-cloud": { transport: { headers: [{ value: "Bearer dct_abc" }] } } },
+      },
+    });
   });
 
-  it("keeps the stored token when updating without one", () => {
-    const existing = docsCloudConfig([entry()]);
-    expect(docsCloudUpsertInput({ baseUrl: BASE, token: "", existing })).toEqual({
+  it("keeps the stored token and other headers when saved without a token", () => {
+    const existing = server(false);
+    const withExtra: McpServerConfig = {
+      ...existing,
+      transport: {
+        type: "http",
+        url: `${BASE}/mcp`,
+        headers: [{ name: "X-Team", value: "ops", sensitive: false }, storedToken],
+      },
+    };
+    expect(docsCloudSettingsPatch({ baseUrl: BASE, token: "", existing: withExtra })).toEqual({
       ok: true,
-      input: {
-        id: serverId,
-        name: "docs-cloud",
-        transport: { type: "http", url: `${BASE}/mcp` },
-        auth: { type: "header", header: "Authorization" },
+      patch: {
+        mcpServers: {
+          "docs-cloud": {
+            enabled: true,
+            transport: {
+              type: "http",
+              url: `${BASE}/mcp`,
+              headers: [{ name: "X-Team", value: "ops", sensitive: false }, storedToken],
+            },
+          },
+        },
       },
     });
   });
 
   it("needs a URL, and a token the first time", () => {
-    expect(docsCloudUpsertInput({ baseUrl: "docs", token: "t", existing: null }).ok).toBe(false);
-    expect(docsCloudUpsertInput({ baseUrl: BASE, token: " ", existing: null }).ok).toBe(false);
+    expect(docsCloudSettingsPatch({ baseUrl: "docs", token: "t", existing: undefined })).toEqual({
+      ok: false,
+      error: "url",
+    });
+    expect(docsCloudSettingsPatch({ baseUrl: BASE, token: " ", existing: undefined })).toEqual({
+      ok: false,
+      error: "token",
+    });
+  });
+
+  it("disconnects by removing the server", () => {
+    expect(DOCS_CLOUD_DISCONNECT_PATCH).toEqual({ mcpServers: { "docs-cloud": null } });
   });
 });
 
@@ -112,6 +152,7 @@ describe("docsCloudToolEvent", () => {
       "docs-cloud.create_doc",
       "docs-cloud_create_doc",
       "t3-mcp-1a2b3c4d-docs-cloud_create_doc",
+      "t3u-1a2b3c4d-docs-cloud_create_doc",
       "mcp__docs_cloud__create_doc",
       "create_doc",
     ]) {

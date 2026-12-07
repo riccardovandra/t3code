@@ -1,33 +1,46 @@
-import type { McpServerEntry, McpServerId, McpServerUpsertInput } from "@t3tools/contracts";
+import type { McpServerConfig, McpServerVariable, ServerSettingsPatch } from "@t3tools/contracts";
 import { compactDynamicToolOutput, type DocsCloudReference } from "@t3tools/shared/toolOutput";
 
 /**
- * Docs Cloud is configured by its MCP hub entry: the entry's URL gives the
- * app's origin, and its header secret is the bearer token. Removing the entry
- * turns Docs Cloud off everywhere.
+ * UP Docs (Docs Cloud) is the settings.json MCP server named `docs-cloud`: its
+ * URL gives the app's origin, and its sensitive Authorization header is the
+ * bearer token. Removing the server turns Docs Cloud off everywhere.
  */
-const DOCS_CLOUD_SERVER_NAME = "docs-cloud";
+export const DOCS_CLOUD_SERVER_NAME = "docs-cloud";
+
+type McpServerRecord = Readonly<Record<string, McpServerConfig>>;
 
 export interface DocsCloudConfig {
-  readonly serverId: McpServerId;
   /** The app's origin, such as `https://docs.example.com`. */
   readonly baseUrl: string;
   readonly enabled: boolean;
+  /** Whether a token is saved, so saving again may leave the token field empty. */
+  readonly hasToken: boolean;
 }
 
-export function docsCloudConfig(servers: ReadonlyArray<McpServerEntry>): DocsCloudConfig | null {
-  const entry = servers.find((server) => server.name === DOCS_CLOUD_SERVER_NAME);
-  if (!entry || entry.transport.type !== "http") return null;
-  const baseUrl = docsCloudOrigin(entry.transport.url);
-  return baseUrl === null ? null : { serverId: entry.id, baseUrl, enabled: entry.enabled };
+const isAuthorization = (header: McpServerVariable) =>
+  header.name.toLowerCase() === "authorization";
+
+export function docsCloudConfig(servers: McpServerRecord | undefined): DocsCloudConfig | null {
+  const server = servers?.[DOCS_CLOUD_SERVER_NAME];
+  if (!server || server.transport.type !== "http") return null;
+  const baseUrl = docsCloudOrigin(server.transport.url);
+  const token = server.transport.headers.find(isAuthorization);
+  return baseUrl === null
+    ? null
+    : {
+        baseUrl,
+        enabled: server.enabled,
+        hasToken: token !== undefined && (token.valueRedacted === true || token.value !== ""),
+      };
 }
 
 /**
- * The origin the Docs panel embeds, or null while the entry is missing or
- * disabled. Agents only get Docs Cloud from an enabled entry, so a disabled
+ * The origin the Docs panel embeds, or null while the server is missing or
+ * disabled. Agents only get Docs Cloud from an enabled server, so a disabled
  * one turns it off for both.
  */
-export function docsCloudBaseUrl(servers: ReadonlyArray<McpServerEntry>): string | null {
+export function docsCloudBaseUrl(servers: McpServerRecord | undefined): string | null {
   const config = docsCloudConfig(servers);
   return config?.enabled ? config.baseUrl : null;
 }
@@ -41,34 +54,54 @@ function docsCloudOrigin(value: string): string | null {
   }
 }
 
-export function docsCloudUpsertInput(input: {
+/**
+ * The settings change that connects Docs Cloud, or updates its address or
+ * token. The token goes in as a sensitive header, which the server moves to
+ * its secret store; an empty token keeps the stored one. Other headers on an
+ * existing server are kept.
+ */
+export function docsCloudSettingsPatch(input: {
   readonly baseUrl: string;
   readonly token: string;
-  readonly existing: DocsCloudConfig | null;
+  readonly existing: McpServerConfig | undefined;
 }):
-  | { readonly ok: true; readonly input: McpServerUpsertInput }
-  | { readonly ok: false; readonly error: string } {
+  | { readonly ok: true; readonly patch: ServerSettingsPatch }
+  | { readonly ok: false; readonly error: "url" | "token" } {
   const baseUrl = docsCloudOrigin(input.baseUrl);
-  if (baseUrl === null) return { ok: false, error: "Enter the Docs Cloud URL, such as https://…" };
+  if (baseUrl === null) return { ok: false, error: "url" };
   const token = input.token.trim().replace(/^bearer\s+/i, "");
-  if (token === "" && input.existing === null) {
-    return { ok: false, error: "Paste an API token from Docs Cloud Settings." };
-  }
+  const existingHeaders =
+    input.existing?.transport.type === "http" ? input.existing.transport.headers : [];
+  const storedToken = existingHeaders.find(isAuthorization);
+  if (token === "" && storedToken === undefined) return { ok: false, error: "token" };
+  const authorization: McpServerVariable =
+    token === ""
+      ? storedToken!
+      : { name: "Authorization", value: `Bearer ${token}`, sensitive: true };
   return {
     ok: true,
-    input: {
-      ...(input.existing ? { id: input.existing.serverId } : {}),
-      name: DOCS_CLOUD_SERVER_NAME,
-      transport: { type: "http", url: `${baseUrl}/mcp` },
-      // An empty token keeps the stored one.
-      auth: {
-        type: "header",
-        header: "Authorization",
-        ...(token ? { secret: `Bearer ${token}` } : {}),
+    patch: {
+      mcpServers: {
+        [DOCS_CLOUD_SERVER_NAME]: {
+          enabled: true,
+          transport: {
+            type: "http",
+            url: `${baseUrl}/mcp`,
+            headers: [
+              ...existingHeaders.filter((header) => !isAuthorization(header)),
+              authorization,
+            ],
+          },
+        },
       },
     },
   };
 }
+
+/** The settings change that disconnects Docs Cloud; the server deletes the stored token with it. */
+export const DOCS_CLOUD_DISCONNECT_PATCH: ServerSettingsPatch = {
+  mcpServers: { [DOCS_CLOUD_SERVER_NAME]: null },
+};
 
 /** The app path for a Docs Cloud URL, or null when it belongs to another origin. */
 export function docsCloudPath(url: string, baseUrl: string): string | null {
@@ -84,10 +117,9 @@ const DOCS_CLOUD_TOOLS = ["create_doc", "create_tab"] as const;
 type DocsCloudToolName = (typeof DOCS_CLOUD_TOOLS)[number];
 
 /**
- * Providers spell an upstream tool differently: `mcp__docs-cloud__create_doc`
- * (Claude), `docs-cloud.create_doc` (Codex), `t3-mcp-1a2b3c4d-docs-cloud_create_doc`
- * (OpenCode's per-thread prefix), or the bare name. The result's URL must also be on the
- * configured origin, so a same-named tool elsewhere cannot open the panel.
+ * `mcp__docs-cloud__x` (Claude), `docs-cloud.x` (Codex), `t3u-<hex>-docs-cloud_x` (OpenCode;
+ * `t3-mcp-<hex>-` in threads from the retired fork hub) or bare. The result's URL must also be on
+ * the configured origin, so a same-named tool elsewhere cannot open the panel.
  */
 function docsCloudToolName(toolName: string | null | undefined): DocsCloudToolName | null {
   const name = toolName?.trim().toLowerCase();
@@ -97,7 +129,7 @@ function docsCloudToolName(toolName: string | null | undefined): DocsCloudToolNa
   const server = name
     .slice(0, -tool.length)
     .replace(/^mcp(__|-|_)/, "")
-    .replace(/^t3-mcp-[0-9a-f]{8}-/, "")
+    .replace(/^(t3u|t3-mcp)-[0-9a-f]{8}-/, "")
     .replace(/[\s._:/·-]+$/, "")
     .replace(/_/g, "-");
   return server === "" || server === DOCS_CLOUD_SERVER_NAME ? tool : null;
@@ -307,6 +339,7 @@ function parseDiagramComment(
   return {
     type: "t3-docs:add-comment-to-chat",
     diagramId,
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- a fallback title that goes into agent prompts, which stay English
     diagramTitle: diagramTitle.trim() || "Untitled diagram",
     page,
     url,
@@ -333,6 +366,7 @@ export function parseDocsCloudFrameRequest(
       const tabId = message.tabId ?? null;
       if (!isId(docId) || (tabId !== null && !isId(tabId)) || !isText(title, 500)) return null;
       if (!isDocUrl(url, origin, docId, tabId)) return null;
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- a fallback title that goes into agent prompts, which stay English
       return { type: message.type, docId, tabId, title: title.trim() || "Untitled", url };
     }
     case "t3-docs:resolve-threads":
@@ -369,6 +403,7 @@ export function parseDocsCloudFrameRequest(
         type: message.type,
         docId,
         tabId,
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- a fallback title that goes into agent prompts, which stay English
         docTitle: docTitle.trim() || "Untitled",
         url,
         commentId,
@@ -388,6 +423,7 @@ export function parseDocsCloudFrameRequest(
         requestId,
         target,
         docId,
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- a fallback title that goes into agent prompts, which stay English
         title: title.trim() || "Untitled",
         url,
       };

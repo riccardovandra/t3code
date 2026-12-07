@@ -95,15 +95,9 @@ const event = (
 });
 const durable = { durable: { aggregateID: SESSION, seq: 1, version: 1 } };
 
-/**
- * The rules T3 gives every session it runs: only this thread's own T3 MCP
- * server and hub servers are allowed, and no thread's Settings → Tools servers.
- */
 const mcpRules = [
   { action: "t3-code-*", resource: "*", effect: "deny" },
   { action: "t3-code-c26f2f1fb6fbbcc2_*", resource: "*", effect: "allow" },
-  { action: "t3-mcp-*", resource: "*", effect: "deny" },
-  { action: "t3-mcp-c26f2f1f-*", resource: "*", effect: "allow" },
   { action: "t3u-*", resource: "*", effect: "deny" },
 ];
 const t3Rules = [{ action: "*", resource: "*", effect: "allow" }, ...mcpRules];
@@ -3505,67 +3499,6 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
     }),
   );
 
-  it.effect(
-    "registers configured MCP servers under the thread's prefix and removes them on unload",
-    () =>
-      Effect.gen(function* () {
-        const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
-        yield* mcpSessions.set({
-          environmentId: EnvironmentId.make("environment:opencode2-adapter"),
-          threadId,
-          providerSessionId: "mcp:opencode2-adapter",
-          providerInstanceId: instanceId,
-          endpoint: "http://127.0.0.1:3773/mcp",
-          authorizationHeader: "Bearer thread-credential",
-          browserToolsAvailable: false,
-          upstreamServers: [
-            { name: "notion", endpoint: "http://127.0.0.1:3773/mcp/upstream/server-notion" },
-          ],
-        });
-        yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
-        const server = "t3-code-c26f2f1fb6fbbcc2";
-        const upstream = "t3-mcp-c26f2f1f-notion";
-        const { runtime, thread } = yield* resumed([
-          out("mcp.add", {
-            server,
-            "location[directory]": WORK,
-            config: {
-              type: "remote",
-              url: "http://127.0.0.1:3773/mcp",
-              headers: { Authorization: "Bearer thread-credential" },
-              oauth: false,
-            },
-          }),
-          reply("mcp.add", null),
-          out("mcp.add", {
-            server: upstream,
-            "location[directory]": WORK,
-            config: {
-              type: "remote",
-              url: "http://127.0.0.1:3773/mcp/upstream/server-notion",
-              headers: { Authorization: "Bearer thread-credential" },
-              oauth: false,
-            },
-          }),
-          reply("mcp.add", null),
-          out("session.prompt", { sessionID: SESSION, text: "<any>" }),
-          promptAccepted,
-          event("session.execution.succeeded", { sessionID: SESSION }),
-          out("mcp.remove", { server, "location[directory]": WORK }),
-          reply("mcp.remove", null),
-          out("mcp.remove", { server: upstream, "location[directory]": WORK }),
-          reply("mcp.remove", null),
-        ]);
-        const terminal = yield* terminalOf(runtime).pipe(Effect.forkScoped);
-        const started = yield* runtime.startTurn(turnInput(thread)).pipe(Effect.forkScoped);
-        // OpenCode before 2.2.6 loads a newly added server's tools after a debounce.
-        yield* TestClock.adjust("250 millis");
-        yield* Fiber.join(started);
-        assert.equal((yield* Fiber.join(terminal))?.status, "completed");
-        yield* runtime.unloadThread!({ providerThread: thread });
-      }).pipe(Effect.scoped),
-  );
-
   // regression: #37816
   it.effect("keeps the answer and shows a shell report delivered into the turn after it", () =>
     Effect.gen(function* () {
@@ -3808,6 +3741,71 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         assert.equal((yield* Fiber.join(terminal))?.status, "completed");
       }
       yield* runtime.unloadThread!({ providerThread: thread });
+    }),
+  );
+
+  it.effect("points the thread at Docs Cloud when it registers a docs-cloud server", () =>
+    Effect.gen(function* () {
+      const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+      yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
+      yield* setUserTools(["docs-cloud"], []);
+      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const instructions: Array<unknown> = [];
+      const runtime = yield* openCode2ReplayRuntime(
+        [
+          ...opening,
+          out("session.get", { sessionID: SESSION }),
+          replyData("session.get", sessionInfo()),
+          ...noOpenRequests,
+          out("rpc.call", "<any>"),
+          reply("rpc.call", { output: null }),
+          out("job.list", { kind: "shell" }),
+          reply("job.list", { data: [] }),
+          userToolRules(["docs-cloud"], []),
+          reply("session.update", null),
+          out("mcp.add", {
+            server,
+            "location[directory]": WORK,
+            config: {
+              type: "remote",
+              url: "http://127.0.0.1:3773/mcp",
+              headers: { Authorization: "Bearer thread-credential" },
+              oauth: false,
+            },
+          }),
+          reply("mcp.add", null),
+          ...addUserMcp("docs-cloud"),
+          out("session.instructions.entry.put", {
+            sessionID: SESSION,
+            key: "t3-code",
+            value: "<any>",
+          }),
+          reply("session.instructions.entry.put", null),
+          out("session.prompt", { sessionID: SESSION, id: PROMPT_ID, text: "<any>" }),
+          promptAccepted,
+          event("session.execution.succeeded", { sessionID: SESSION }),
+          out("mcp.remove", { server, "location[directory]": WORK }),
+          reply("mcp.remove", null),
+          removeUserMcp("docs-cloud"),
+          reply("mcp.remove", null),
+        ],
+        { version: "2.2.6", onInstructions: (input) => instructions.push(input) },
+      );
+      const thread = yield* runtime.resumeThread({
+        providerThread: providerThread(yield* DateTime.now),
+        threadId,
+        modelSelection: bigPickle,
+        runtimePolicy: policy(),
+      });
+      const terminal = yield* terminalOf(runtime).pipe(Effect.forkScoped);
+      const started = yield* runtime.startTurn(turnInput(thread)).pipe(Effect.forkScoped);
+      yield* Fiber.join(started);
+      assert.equal((yield* Fiber.join(terminal))?.status, "completed");
+      yield* runtime.unloadThread!({ providerThread: thread });
+      assert.include(
+        (instructions[0] as { readonly value?: string } | undefined)?.value ?? "",
+        "Docs live in Docs Cloud",
+      );
     }),
   );
 
@@ -4869,8 +4867,6 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
             { action: "*", resource: "*", effect: "allow" },
             { action: "t3-code-*", resource: "*", effect: "deny" },
             { action: "t3-code-7c81f4ba96860743_*", resource: "*", effect: "allow" },
-            { action: "t3-mcp-*", resource: "*", effect: "deny" },
-            { action: "t3-mcp-7c81f4ba-*", resource: "*", effect: "allow" },
             { action: "t3u-*", resource: "*", effect: "deny" },
           ],
         }),

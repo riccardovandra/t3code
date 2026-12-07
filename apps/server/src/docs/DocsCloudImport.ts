@@ -1,11 +1,7 @@
 /**
- * DocsCloudImport - keeps Docs Cloud's projects in step with this
- * environment's projects, and moves a project's markdown docs, with their open
- * comments, into Docs Cloud. The server holds the Docs Cloud token (the
- * `docs-cloud` MCP hub entry), so the project sync and imports run here rather
- * than in a client.
- *
- * @module DocsCloudImport
+ * DocsCloudImport - keeps Docs Cloud's projects in step with this environment's and moves
+ * markdown docs with their comments into it. The token belongs to the `docs-cloud` server in
+ * settings.json, so this runs on the server rather than in a client.
  */
 import {
   type DocComment,
@@ -18,7 +14,6 @@ import {
   type DocsCloudImportsResult,
   type DocsCloudProject,
   type DocsCloudSkippedComment,
-  type McpServerEntry,
   type ProjectId,
   type RepositoryIdentity,
 } from "@t3tools/contracts";
@@ -35,7 +30,7 @@ import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
-import * as McpServerRegistry from "../mcpHub/McpServerRegistry.ts";
+import * as ConfiguredMcpClients from "../mcp/ConfiguredMcpClients.ts";
 import * as DocsCloudConnection from "./DocsCloudConnection.ts";
 import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -54,17 +49,25 @@ export const importTitle = (docPath: string, markdown: string): string => {
   return heading ? heading.slice(0, 200) : docTitleFromPath(docPath);
 };
 
-/** Where Docs Cloud is and the token the hub entry holds for it. */
+/** Where Docs Cloud is and the token settings.json holds for it. */
 export interface Connection {
   readonly origin: string;
   readonly authorization: string;
 }
 
-const docsCloudEntry = (registry: McpServerRegistry.McpServerRegistry["Service"]) =>
-  registry.list.pipe(
-    Effect.map(({ servers }) =>
+type DocsCloudServer = ConfiguredMcpClients.ConfiguredMcpServer & {
+  readonly transport: Extract<
+    ConfiguredMcpClients.ConfiguredMcpServer["transport"],
+    { type: "http" }
+  >;
+};
+
+/** The settings.json server named `docs-cloud`, the one the UP Extensions page saves. */
+const findDocsCloudServer = (clients: ConfiguredMcpClients.ConfiguredMcpClients["Service"]) =>
+  clients.servers.pipe(
+    Effect.map((servers) =>
       servers.find(
-        (server): server is McpServerEntry & { transport: { type: "http"; url: string } } =>
+        (server): server is DocsCloudServer =>
           server.name === DOCS_CLOUD_SERVER_NAME && server.transport.type === "http",
       ),
     ),
@@ -79,21 +82,18 @@ const originOf = (url: string) => {
   }
 };
 
-/** The `docs-cloud` hub entry's origin and token; the token never leaves the server. */
+/** The `docs-cloud` server's origin and token; the token never leaves the server. */
 export const docsCloudConnection = Effect.fn("DocsCloudImport.connection")(function* (
-  registry: McpServerRegistry.McpServerRegistry["Service"],
+  clients: ConfiguredMcpClients.ConfiguredMcpClients["Service"],
 ) {
-  const server = yield* docsCloudEntry(registry);
+  const server = yield* findDocsCloudServer(clients);
   const origin = server ? originOf(server.transport.url) : null;
   if (!server || origin === null) {
     return yield* new DocsCloudError({ reason: "not_configured" });
   }
-  const { headers } = yield* registry
-    .credentials(server)
-    .pipe(Effect.mapError(() => new DocsCloudError({ reason: "not_configured" })));
-  const authorization = Object.entries(headers).find(
-    ([name]) => name.toLowerCase() === "authorization",
-  )?.[1];
+  const authorization = server.transport.headers.find(
+    (header) => header.name.toLowerCase() === "authorization",
+  )?.value;
   if (!authorization) return yield* new DocsCloudError({ reason: "not_configured" });
   return { origin, authorization } satisfies Connection;
 });
@@ -161,7 +161,7 @@ export class DocsCloudImport extends Context.Service<
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const http = yield* HttpClient.HttpClient;
-  const registry = yield* McpServerRegistry.McpServerRegistry;
+  const clients = yield* ConfiguredMcpClients.ConfiguredMcpClients;
   const projects = yield* ProjectService.ProjectService;
   const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
   const repositories = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
@@ -174,8 +174,8 @@ const make = Effect.gen(function* () {
       Effect.mapError(() => new DocsCloudError({ reason: "persistence" })),
     );
 
-  const entry = docsCloudEntry(registry);
-  const connection = docsCloudConnection(registry);
+  const entry = findDocsCloudServer(clients);
+  const connection = docsCloudConnection(clients);
 
   const call = Effect.fn("DocsCloudImport.call")(function* <S extends Schema.Top>(
     conn: Connection,

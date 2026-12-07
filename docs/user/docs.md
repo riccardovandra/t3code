@@ -6,7 +6,7 @@ To open Docs, choose **Docs** from **Open a surface** or the **+** menu in the w
 
 ## Connect Docs Cloud
 
-Go to **Settings → MCP Servers → Docs Cloud**, enter its URL and an API token created under Settings in Docs Cloud, and choose **Connect**. The token is stored on the environment and never sent back to the app. **Turn off** removes the connection and the token; your docs stay in Docs Cloud. Until an environment is connected, Docs shows **Connect Docs Cloud**, which takes you there. Sign in to Docs Cloud inside the panel the first time.
+Go to **Settings → UP Extensions → UP Docs**, enter its address and an API token created under Settings in Docs Cloud, and choose **Connect**. This adds Docs Cloud as the `docs-cloud` server in **Settings → Tools**, and the token is stored on the environment and never sent back to the app. **Disconnect** removes the server and the token; your docs stay in Docs Cloud. Until an environment is connected, Docs shows **Connect Docs Cloud**, which takes you there. Connect from desktop or the web; the mobile app uses the connection once it is set up. Sign in to Docs Cloud inside the panel the first time.
 
 ## Project files
 
@@ -32,7 +32,7 @@ Docs Cloud's projects are your T3 Code projects. A project with a git remote is 
 
 Rich tables track work in a doc: each column is text, a status (a coloured chip chosen from a list), a link, a number or a date. Click a cell to edit it; **Tab** moves to the next cell (past the last one it adds a row) and **Return** to the cell below. Click a column header to rename it, change its type or edit its status options; the handle at the start of a row inserts or deletes rows. Wide tables scroll sideways with the first column kept in view. To comment on one cell, hover it and choose **Comment**; the thread sits beside the cell and stays with it when rows move. To comment on a diagram label, click the label, then **Comment**. Ask an agent for "a table of these requests" and it builds one, then fills or updates cells as it works. Markdown downloads show rich tables as plain markdown tables.
 
-**Share → Export** downloads the whole doc or the open tab as Word (`.docx`, with headings that show in Word's navigation pane, lists, rich tables and links; diagrams become a link back to the doc) or Markdown, or prints it to PDF. Inside T3 Code, **Send to → Notion** copies the doc into a new private page through a Notion MCP server you have connected under **Settings → MCP Servers**; without one, it tells you to connect it. The copy does not stay in sync, so share the link when the reader should see later changes.
+**Share → Export** downloads the whole doc or the open tab as Word (`.docx`, with headings that show in Word's navigation pane, lists, rich tables and links; diagrams become a link back to the doc) or Markdown, or prints it to PDF. Inside T3 Code, **Send to → Notion** copies the doc into a new private page through a Notion MCP server you have added under **Settings → Tools**; without one, it tells you to connect it. The copy does not stay in sync, so share the link when the reader should see later changes.
 
 The panel loads Docs Cloud directly in your browser, so it works the same over remote connections. Browsers that block cookies inside embedded pages, such as Safari, may not keep you signed in there; use **Open in browser** in the panel header instead.
 

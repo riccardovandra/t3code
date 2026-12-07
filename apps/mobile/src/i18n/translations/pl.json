@@ -14592,5 +14592,8 @@
   "83eb023509d8d7e6": "Nie można bezpośrednio udostępniać filmów większych niż 50 MB. Zapisz je w Zdjęciach lub udostępnij tymczasowy link (odbiorcy muszą mieć dostęp do tego serwera).",
   "9c628cb3fde9da73": "Nie można bezpośrednio udostępniać filmów większych niż 50 MB. Zapisz je na urządzeniu lub udostępnij tymczasowy link (odbiorcy muszą mieć dostęp do tego serwera).",
   "c8e72948aaef7156": "Zapisano",
-  "d7607321ec3bd1a8": "Zapisz"
+  "d7607321ec3bd1a8": "Zapisz",
+  "f64c619b7db2b479": "Connect Docs Cloud",
+  "a185efe6fc332b98": "Docs opens in Docs Cloud, with this project's markdown files beside your docs. Connect it in Settings → UP Extensions in T3 Code on desktop or the web to read, edit and comment on them here.",
+  "50ffd409ba0367ee": "Docs opens in Docs Cloud, which this environment has not connected. Ask its owner to connect it in Settings."
 }

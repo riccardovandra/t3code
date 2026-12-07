@@ -1,7 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, describe, it } from "@effect/vitest";
 import {
-  type McpServerEntry,
   type OrchestrationProjectShell,
   ProjectId,
   type Project as ProjectRecord,
@@ -17,7 +16,7 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
-import * as McpServerRegistry from "../mcpHub/McpServerRegistry.ts";
+import * as ConfiguredMcpClients from "../mcp/ConfiguredMcpClients.ts";
 import { runMigrations } from "../persistence/Migrations.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ProjectService from "../project/ProjectService.ts";
@@ -178,24 +177,28 @@ const makeLayer = (
     scratchProjectId?: string;
   } = {},
 ) => {
-  const server = {
-    id: "server-docs-cloud",
-    name: "docs-cloud",
+  const server: ConfiguredMcpClients.ConfiguredMcpServer = {
+    name: "docs-cloud" as ConfiguredMcpClients.ConfiguredMcpServer["name"],
     enabled: true,
-    transport: { type: "http", url: "https://docs.example.test/mcp" },
-    auth: { type: "header", header: "Authorization" },
-  } as unknown as McpServerEntry;
+    transport: {
+      type: "http",
+      url: "https://docs.example.test/mcp",
+      headers: [
+        {
+          name: "Authorization",
+          value: `Bearer ${options.token ?? "dct_good"}`,
+          sensitive: true,
+          valueRedacted: true,
+        },
+      ],
+    },
+  };
   return DocsCloudImport.layer.pipe(
     Layer.provideMerge(DocCommentsService.layer),
     Layer.provide(Layer.succeed(HttpClient.HttpClient, docsCloud.client)),
     Layer.provide(
-      Layer.mock(McpServerRegistry.McpServerRegistry)({
-        list: Effect.succeed({ servers: options.configured === false ? [] : [server] }),
-        credentials: () =>
-          Effect.succeed({
-            headers: { Authorization: `Bearer ${options.token ?? "dct_good"}` },
-            env: {},
-          }),
+      Layer.mock(ConfiguredMcpClients.ConfiguredMcpClients)({
+        servers: Effect.succeed(options.configured === false ? [] : [server]),
       }),
     ),
     Layer.provide(

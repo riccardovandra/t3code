@@ -1,5 +1,5 @@
 /**
- * Comms over korotovsky's slack-mcp-server (1.3.x), the hub's Slack server.
+ * Comms over korotovsky's slack-mcp-server (1.3.x), run as an MCP server from settings.json.
  * Its tools answer in CSV; see `slackCsv.ts` and the fixtures beside the tests.
  *
  * @module comms/slackSource

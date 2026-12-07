@@ -36,6 +36,14 @@ const encodeServerSettings = Schema.encodeSync(ServerSettings);
 const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
 const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
 
+// Fork: the fork's MCP servers rely on the gateway; an upstream sync must not turn it back off.
+describe("mcpGatewayEnabled", () => {
+  it("is on unless settings.json turns it off", () => {
+    expect(DEFAULT_SERVER_SETTINGS.mcpGatewayEnabled).toBe(true);
+    expect(decodeServerSettings({ mcpGatewayEnabled: false }).mcpGatewayEnabled).toBe(false);
+  });
+});
+
 describe("storage cleanup settings", () => {
   it("keeps cleanup disabled for existing installations", () => {
     expect(decodeServerSettings({}).worktreeCleanup).toBeNull();

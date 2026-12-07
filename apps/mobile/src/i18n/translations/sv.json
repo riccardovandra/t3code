@@ -13397,5 +13397,8 @@
   "83eb023509d8d7e6": "Videor över 50 MB kan inte delas direkt. Spara den i Bilder i stället eller dela en tillfällig länk (mottagarna måste kunna nå den här servern).",
   "9c628cb3fde9da73": "Videor över 50 MB kan inte delas direkt. Spara den på enheten i stället eller dela en tillfällig länk (mottagarna måste kunna nå den här servern).",
   "c8e72948aaef7156": "Sparad",
-  "d7607321ec3bd1a8": "Spara"
+  "d7607321ec3bd1a8": "Spara",
+  "f64c619b7db2b479": "Connect Docs Cloud",
+  "a185efe6fc332b98": "Docs opens in Docs Cloud, with this project's markdown files beside your docs. Connect it in Settings → UP Extensions in T3 Code on desktop or the web to read, edit and comment on them here.",
+  "50ffd409ba0367ee": "Docs opens in Docs Cloud, which this environment has not connected. Ask its owner to connect it in Settings."
 }

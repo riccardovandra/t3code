@@ -1,38 +1,25 @@
-import type { EnvironmentId, McpServerListResult, ScopedThreadRef } from "@t3tools/contracts";
-import { docsCloudBaseUrl } from "@t3tools/client-runtime/docs-cloud";
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import { Atom } from "effect/reactivity";
 import { localDocAppPath } from "@t3tools/shared/docsCloudLocal";
-import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
 
 import { useRightPanelStore } from "~/rightPanelStore";
-import { useEnvironment } from "~/state/environments";
-import { useEnvironmentQuerySelector } from "~/state/query";
 import { serverEnvironment } from "~/state/server";
 
-/** undefined until the hub list has loaded, so the panel does not flash the setup prompt. */
-const selectSetup = (result: AsyncResult.AsyncResult<McpServerListResult, unknown>) =>
-  Option.match(AsyncResult.value(result), {
-    onNone: () => (AsyncResult.isFailure(result) ? null : undefined),
-    onSome: (list) => docsCloudBaseUrl(list.servers),
-  });
+const NO_ENVIRONMENT = Atom.make<string | null | undefined>(null);
 
 /**
- * The Docs Cloud origin this environment's MCP hub points at: null when it is
- * not set up, undefined while the hub list is loading.
+ * The UP Docs origin this environment's settings point at: null when it is not
+ * set up, undefined while settings are loading, so the panel does not flash the
+ * setup prompt.
  */
 export function useDocsCloudSetup(environmentId: EnvironmentId | null): string | null | undefined {
-  const supported =
-    useEnvironment(environmentId)?.serverConfig?.environment.capabilities.mcpServers === true;
-  const setup = useEnvironmentQuerySelector(
-    supported && environmentId !== null
-      ? serverEnvironment.mcpServersLive({ environmentId, input: {} })
-      : null,
-    selectSetup,
+  return useAtomValue(
+    environmentId === null ? NO_ENVIRONMENT : serverEnvironment.docsCloudSetupAtom(environmentId),
   );
-  return supported ? setup : null;
 }
 
-/** The Docs Cloud origin this environment's MCP hub points at, or null when it is not set up. */
+/** The UP Docs origin this environment's settings point at, or null when it is not set up. */
 export function useDocsCloudBaseUrl(environmentId: EnvironmentId | null): string | null {
   return useDocsCloudSetup(environmentId) ?? null;
 }

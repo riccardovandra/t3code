@@ -10,6 +10,7 @@ import { toolOutputImages } from "@t3tools/shared/toolOutput";
 import {
   CheckpointId,
   EnvironmentId,
+  McpServerName,
   NodeId,
   ProjectId,
   ProviderInstanceId,
@@ -3527,93 +3528,6 @@ describe("OpenCodeAdapterV2", () => {
     }).pipe(Effect.provide(Layer.merge(IdAllocator.layer, McpProviderSessions.layer))),
   );
 
-  it.effect(
-    "adds configured MCP servers with the thread credential, except in a read-only sandbox",
-    () =>
-      Effect.gen(function* () {
-        const threadId = ThreadId.make("thread-opencode-upstream");
-        yield* (yield* McpProviderSessions.McpProviderSessions).set({
-          environmentId: EnvironmentId.make("environment-opencode-upstream"),
-          threadId,
-          providerSessionId: "mcp-session-opencode-upstream",
-          providerInstanceId: ProviderInstanceId.make("opencode-test"),
-          endpoint: "http://127.0.0.1:43123/mcp",
-          authorizationHeader: "Bearer thread-token",
-          browserToolsAvailable: true,
-          upstreamServers: [
-            { name: "notion", endpoint: "http://127.0.0.1:43123/mcp/upstream/server-notion" },
-          ],
-        });
-        const added: Array<{ readonly name: string; readonly config: unknown }> = [];
-        const nativeEvents = asyncEventStream();
-        const client = {
-          event: { subscribe: async () => ({ stream: nativeEvents.stream }) },
-          mcp: {
-            add: async (input: { readonly name: string; readonly config: unknown }) => {
-              added.push(input);
-              return { data: true };
-            },
-          },
-        };
-        const adapter = yield* makeOpenCodeAdapterV2({
-          instanceId: ProviderInstanceId.make("opencode-test"),
-          settings: OPEN_CODE_TEST_SETTINGS,
-          environment: {},
-        }).pipe(
-          Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, {
-            connectToOpenCodeServer: () =>
-              Effect.succeed({ url: "http://test.invalid", external: false, exitCode: null }),
-            createOpenCodeSdkClient: () => client,
-          } as unknown as OpenCodeRuntime.OpenCodeRuntime["Service"]),
-          Effect.provideService(ProviderHost.ProviderHost, {
-            paths: { cwd: "/workspace" },
-            resolveAttachmentPath: () => null,
-            compatibility: () => Effect.undefined,
-          } as unknown as ProviderHost.ProviderHost["Service"]),
-        );
-        const open = (policy: ReturnType<typeof runtimePolicy>) =>
-          adapter.openSession({
-            threadId,
-            providerSessionId: ProviderSessionId.make("session-opencode-upstream"),
-            modelSelection: {
-              instanceId: ProviderInstanceId.make("opencode-test"),
-              model: "anthropic/claude-sonnet",
-              options: [],
-            },
-            runtimePolicy: policy,
-          });
-
-        yield* Effect.scoped(open(runtimePolicy("full-access", { cwd: "/workspace" })));
-        assert.deepEqual(
-          added.map((entry) => entry.name),
-          ["t3-code", "notion"],
-        );
-        assert.deepEqual(added[1]?.config, {
-          type: "remote",
-          url: "http://127.0.0.1:43123/mcp/upstream/server-notion",
-          headers: { Authorization: "Bearer thread-token" },
-          oauth: false,
-        });
-
-        added.length = 0;
-        yield* Effect.scoped(
-          open({
-            ...runtimePolicy("full-access", { cwd: "/workspace" }),
-            sandboxPolicy: { type: "readOnly" },
-          }),
-        );
-        assert.deepEqual(
-          added.map((entry) => entry.name),
-          ["t3-code"],
-        );
-      }).pipe(
-        Effect.provide(
-          Layer.mergeAll(IdAllocator.layer, McpProviderSessions.layer, NodeServices.layer),
-        ),
-        Effect.scoped,
-      ),
-  );
-
   it.effect("steers with the turn's agent, reasoning variant and system instructions", () =>
     Effect.gen(function* () {
       const nativeEvents = asyncEventStream();
@@ -3662,6 +3576,68 @@ describe("OpenCodeAdapterV2", () => {
         { agent: steer?.agent, variant: steer?.variant, system: steer?.system },
         { agent: start?.agent, variant: start?.variant, system: start?.system },
       );
+    }).pipe(Effect.provide(Layer.merge(IdAllocator.layer, McpProviderSessions.layer))),
+  );
+
+  it.effect("points OpenCode at Docs Cloud when it adds a docs-cloud server", () =>
+    Effect.gen(function* () {
+      yield* (yield* McpProviderSessions.McpProviderSessions).set({
+        environmentId: EnvironmentId.make("environment-opencode-docs-cloud"),
+        threadId: ThreadId.make("thread-opencode-docs-cloud"),
+        providerSessionId: "mcp-session-opencode-docs-cloud",
+        providerInstanceId: ProviderInstanceId.make("opencode-docs-cloud"),
+        endpoint: "http://127.0.0.1:43123/mcp",
+        authorizationHeader: "Bearer thread-token",
+        browserToolsAvailable: true,
+        tools: {
+          servers: [
+            {
+              name: McpServerName.make("docs-cloud"),
+              transport: {
+                type: "http",
+                url: "http://127.0.0.1:43123/mcp/up/docs-cloud",
+                headers: [],
+              },
+            },
+          ],
+          disabledSkills: [],
+          fingerprint: "docs-cloud",
+        },
+      });
+      const nativeEvents = asyncEventStream();
+      const added: Array<string> = [];
+      const systems: Array<string | undefined> = [];
+      const harness = yield* makeOpenCodeRuntimeHarness(
+        "docs-cloud",
+        "root",
+        {
+          event: { subscribe: async () => ({ stream: nativeEvents.stream }) },
+          mcp: {
+            add: async (input: { readonly name: string }) => {
+              added.push(input.name);
+              return { data: {} };
+            },
+          },
+          session: {
+            create: async () => ({ data: { id: "root", time: { created: 1, updated: 1 } } }),
+            get: async () => ({ data: { id: "root", time: { created: 1, updated: 1 } } }),
+            messages: async () => ({ data: [] }),
+            promptAsync: async (input: { system?: string }) => {
+              systems.push(input.system);
+              return { data: true };
+            },
+            abort: async () => ({ data: true }),
+            children: async () => ({ data: [] }),
+          },
+        },
+        {},
+        { exitCode: Effect.never },
+      );
+      yield* harness.startTurn();
+      yield* harness.awaitLatestTurn();
+
+      assert.deepEqual(added, ["t3-code", "docs-cloud"]);
+      assert.include(systems[0] ?? "", "Docs live in Docs Cloud");
     }).pipe(Effect.provide(Layer.merge(IdAllocator.layer, McpProviderSessions.layer))),
   );
 

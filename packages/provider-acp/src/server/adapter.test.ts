@@ -32,8 +32,6 @@ describe("acpMcpContext", () => {
         },
       },
       { command: "/usr/bin/t3", entrypoint: undefined },
-      // Fork: hub servers depend on the sandbox; this policy has none.
-      {} as Parameters<typeof acpMcpContext>[2],
       true,
       undefined,
       undefined,
@@ -51,6 +49,36 @@ describe("acpMcpContext", () => {
       type: "http",
       url: `${endpoint}/up/notes`,
     });
+  });
+
+  it("turns on the Docs Cloud instructions only when a docs-cloud server is injected", () => {
+    const context = (servers: ReadonlyArray<string>) =>
+      acpMcpContext(
+        {
+          environmentId: EnvironmentId.make("environment"),
+          threadId: ThreadId.make("thread"),
+          providerSessionId: "session",
+          providerInstanceId: ProviderInstanceId.make("fx"),
+          endpoint: "http://127.0.0.1:3773/mcp",
+          authorizationHeader: "Bearer session",
+          browserToolsAvailable: false,
+          tools: {
+            servers: servers.map((name) => ({
+              name: McpServerName.make(name),
+              transport: { type: "http", url: `http://127.0.0.1:3773/mcp/up/${name}`, headers: [] },
+            })),
+            disabledSkills: [],
+            fingerprint: "",
+          },
+        },
+        { command: "/usr/bin/t3", entrypoint: undefined },
+        undefined,
+        undefined,
+        undefined,
+      );
+    expect(context(["docs-cloud"]).docsCloud).toBe(true);
+    expect(context(["docs-cloud"]).servers.map((server) => server.name)).toContain("docs-cloud");
+    expect(context(["notes"]).docsCloud).toBe(false);
   });
 });
 

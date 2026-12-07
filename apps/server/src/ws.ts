@@ -1,11 +1,9 @@
-import * as McpServerOAuth from "./mcpHub/McpServerOAuth.ts";
-import * as McpServerRegistry from "./mcpHub/McpServerRegistry.ts";
 import * as DocCommentDelivery from "./docs/DocCommentDelivery.ts";
 import * as DocCommentsService from "./docs/DocCommentsService.ts";
 import * as DocsCloudImport from "./docs/DocsCloudImport.ts";
 import * as DocsCloudSendTo from "./docs/DocsCloudSendTo.ts";
 import * as CommsService from "./comms/CommsService.ts";
-import * as McpUpstreamClients from "./mcpHub/McpUpstreamClients.ts";
+import * as ConfiguredMcpClients from "./mcp/ConfiguredMcpClients.ts";
 import * as WorkspaceDocs from "./workspace/WorkspaceDocs.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import {
@@ -254,8 +252,6 @@ import * as KnownWorkspaces from "./workspace/KnownWorkspaces.ts";
 import * as WorkspaceEnvFile from "./workspace/WorkspaceEnvFile.ts";
 import * as ChatCommandRunner from "./terminal/ChatCommandRunner.ts";
 import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
-import * as SkillLibrary from "./skills/SkillLibrary.ts";
-import * as SkillSources from "./skills/SkillSources.ts";
 import { readWorkflowScript } from "./orchestration-v2/workflowScriptQuery.ts";
 import * as WorkspacePaths from "./workspace/WorkspacePaths.ts";
 import * as VcsStatusBroadcaster from "./vcs/VcsStatusBroadcaster.ts";
@@ -841,13 +837,6 @@ const ServerWsRpcGroup = WsRpcGroup.middleware(RpcInstrumentation);
  * importer. The fork's methods register through `toLayerHandler` instead.
  */
 export const FORK_RPC_METHODS = [
-  WS_METHODS.mcpServersList,
-  WS_METHODS.mcpServersSubscribe,
-  WS_METHODS.mcpServersUpsert,
-  WS_METHODS.mcpServersRemove,
-  WS_METHODS.mcpServersSetEnabled,
-  WS_METHODS.mcpServersStartSignIn,
-  WS_METHODS.mcpServersSignOut,
   WS_METHODS.docsListComments,
   WS_METHODS.docsCreateComment,
   WS_METHODS.docsReplyComment,
@@ -862,13 +851,6 @@ export const FORK_RPC_METHODS = [
   WS_METHODS.commsSend,
   WS_METHODS.commsSaveDraft,
   WS_METHODS.commsMarkRead,
-  WS_METHODS.skillsTrashList,
-  WS_METHODS.skillsTrashRestore,
-  WS_METHODS.skillsTrashDelete,
-  WS_METHODS.skillSourcesList,
-  WS_METHODS.skillSourcesUpsert,
-  WS_METHODS.skillSourcesRemove,
-  WS_METHODS.skillLibraryList,
   WS_METHODS.serverReleaseMirrorPublished,
   WS_METHODS.projectsSetEnvVariables,
   WS_METHODS.terminalRunCommand,
@@ -1640,68 +1622,6 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
   },
 );
 
-const layerMcpServersRpc = (
-  mcpServers: McpServerRegistry.McpServerRegistry["Service"],
-  mcpServerOAuth: McpServerOAuth.McpServerOAuth["Service"],
-  secretRequests: SecretRequests.SecretRequests["Service"],
-  /** The address this client reached the server on, where sign-in returns. */
-  callbackOrigin: string,
-) =>
-  Layer.mergeAll(
-    ServerWsRpcGroup.toLayerHandler(WS_METHODS.mcpServersList, () => mcpServers.list),
-    ServerWsRpcGroup.toLayerHandler(WS_METHODS.mcpServersSubscribe, () => mcpServers.subscribeList),
-    ServerWsRpcGroup.toLayerHandler(WS_METHODS.mcpServersUpsert, (input) =>
-      mcpServers
-        .upsert(input)
-        .pipe(Effect.provideService(SecretRequests.SecretRequests, secretRequests)),
-    ),
-    ServerWsRpcGroup.toLayerHandler(WS_METHODS.mcpServersRemove, (input) =>
-      mcpServers.remove(input).pipe(Effect.as({})),
-    ),
-    ServerWsRpcGroup.toLayerHandler(WS_METHODS.mcpServersSetEnabled, (input) =>
-      mcpServers.setEnabled(input),
-    ),
-    ServerWsRpcGroup.toLayerHandler(WS_METHODS.mcpServersStartSignIn, (input) =>
-      mcpServerOAuth.startSignIn({ id: input.id, callbackOrigin }),
-    ),
-    ServerWsRpcGroup.toLayerHandler(WS_METHODS.mcpServersSignOut, (input) =>
-      mcpServerOAuth.signOut(input),
-    ),
-  );
-
-const layerSkillTrashRpc = Layer.unwrap(
-  Effect.gen(function* () {
-    const skillLibrary = yield* SkillLibrary.SkillLibrary;
-    return Layer.mergeAll(
-      ServerWsRpcGroup.toLayerHandler(WS_METHODS.skillsTrashList, () => skillLibrary.listTrash),
-      ServerWsRpcGroup.toLayerHandler(WS_METHODS.skillsTrashRestore, (input) =>
-        skillLibrary.restoreFromTrash(input).pipe(Effect.as({})),
-      ),
-      ServerWsRpcGroup.toLayerHandler(WS_METHODS.skillsTrashDelete, (input) =>
-        skillLibrary.deleteFromTrash(input).pipe(Effect.as({})),
-      ),
-    );
-  }),
-);
-
-const layerSkillSourcesRpc = Layer.unwrap(
-  Effect.gen(function* () {
-    const skillSources = yield* SkillSources.SkillSources;
-    return Layer.mergeAll(
-      ServerWsRpcGroup.toLayerHandler(WS_METHODS.skillSourcesList, () => skillSources.list),
-      ServerWsRpcGroup.toLayerHandler(WS_METHODS.skillSourcesUpsert, (input) =>
-        skillSources.upsert(input),
-      ),
-      ServerWsRpcGroup.toLayerHandler(WS_METHODS.skillSourcesRemove, (input) =>
-        skillSources.remove(input),
-      ),
-      ServerWsRpcGroup.toLayerHandler(WS_METHODS.skillLibraryList, (input) =>
-        skillSources.library(input),
-      ),
-    );
-  }),
-);
-
 const layerReleaseMirrorRpc = Layer.unwrap(
   Effect.map(makeReleaseMirrorCheck, (published) =>
     ServerWsRpcGroup.toLayerHandler(WS_METHODS.serverReleaseMirrorPublished, ({ version }) =>
@@ -1929,7 +1849,6 @@ export const layerWsRpc = (
       const layoutCommandApprovalWrites =
         yield* LayoutCommandApprovalWrites.LayoutCommandApprovalWrites;
       const workspaceFileSystem = yield* WorkspaceFileSystem.WorkspaceFileSystem;
-      const skillLibrary = yield* SkillLibrary.SkillLibrary;
       const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
       const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
       const rpcClientIds = yield* Ref.make(new Set<RpcClientId>());
@@ -3610,13 +3529,6 @@ export const layerWsRpc = (
                 }),
             ),
           ),
-        [WS_METHODS.skillsInspect]: (input) => skillLibrary.inspect(input),
-        [WS_METHODS.skillsPreview]: (input) => skillLibrary.preview(input),
-        [WS_METHODS.skillsInstall]: (input) => skillLibrary.install(input),
-        [WS_METHODS.skillsUpdate]: (input) => skillLibrary.update(input),
-        [WS_METHODS.skillsRemove]: (input) => skillLibrary.remove(input).pipe(Effect.as({})),
-        [WS_METHODS.skillsExport]: (input) => skillLibrary.exportSkill(input),
-        [WS_METHODS.skillsImport]: (input) => skillLibrary.importSkill(input).pipe(Effect.as({})),
         [WS_METHODS.projectsReadFile]: (input) =>
           workspaceFileSystem.readFile(input).pipe(
             Effect.mapError(
@@ -4321,10 +4233,7 @@ export const layer = Layer.unwrap(
     const threadIssues = yield* ThreadIssueService.ThreadIssueService;
     const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
     const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
-    const upstreamClients = yield* McpUpstreamClients.McpUpstreamClients;
-    const mcpServers = yield* McpServerRegistry.McpServerRegistry;
-    const mcpServerOAuth = yield* McpServerOAuth.McpServerOAuth;
-    const secretRequests = yield* SecretRequests.SecretRequests;
+    const configuredMcpClients = yield* ConfiguredMcpClients.ConfiguredMcpClients;
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -4412,26 +4321,27 @@ export const layer = Layer.unwrap(
               readSettingsClient(url.value),
             )
               .pipe(
-                Layer.merge(
-                  layerMcpServersRpc(mcpServers, mcpServerOAuth, secretRequests, url.value.origin),
-                ),
                 Layer.merge(layerDocsRpc),
                 Layer.merge(layerCommsRpc),
-                Layer.merge(layerSkillTrashRpc),
-                Layer.merge(layerSkillSourcesRpc),
                 Layer.merge(layerReleaseMirrorRpc),
                 Layer.merge(Layer.mergeAll(layerEnvFileRpc, layerChatCommandRpc)),
                 Layer.provide(
                   CommsService.layer.pipe(
                     Layer.provide(
-                      Layer.succeed(McpUpstreamClients.McpUpstreamClients, upstreamClients),
+                      Layer.succeed(
+                        ConfiguredMcpClients.ConfiguredMcpClients,
+                        configuredMcpClients,
+                      ),
                     ),
                   ),
                 ),
                 Layer.provide(
                   DocsCloudSendTo.layer.pipe(
                     Layer.provide(
-                      Layer.succeed(McpUpstreamClients.McpUpstreamClients, upstreamClients),
+                      Layer.succeed(
+                        ConfiguredMcpClients.ConfiguredMcpClients,
+                        configuredMcpClients,
+                      ),
                     ),
                   ),
                 ),

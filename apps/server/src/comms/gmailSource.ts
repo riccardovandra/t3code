@@ -1,5 +1,5 @@
 /**
- * Comms over workspace-mcp's (2.1.x) Gmail tools, the hub's Google server.
+ * Comms over workspace-mcp's (2.1.x) Gmail tools, run as an MCP server from settings.json.
  * One source per Google account the server holds credentials for; every tool
  * takes that account as `user_google_email`. Output is text; see `gmailText.ts`.
  *
