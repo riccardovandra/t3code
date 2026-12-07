@@ -1,12 +1,3 @@
-import { SkillTrashEntryInput, SkillTrashError, SkillTrashListResult } from "./skillTrash.ts";
-import {
-  SkillLibraryListInput,
-  SkillLibraryListResult,
-  SkillSourceRemoveInput,
-  SkillSourcesError,
-  SkillSourcesListResult,
-  SkillSourceUpsertInput,
-} from "./skillLibrarySources.ts";
 import {
   DocCommentCreateInput,
   DocCommentDeleteInput,
@@ -241,19 +232,6 @@ import {
   ReviewDiffPreviewResult,
 } from "./review.ts";
 import { KeybindingsConfigError } from "./keybindings.ts";
-import {
-  InstalledSkillInput,
-  SkillBundle,
-  SkillExportInput,
-  SkillImportInput,
-  SkillInspectInput,
-  SkillInspectResult,
-  SkillInstallInput,
-  SkillInstallResult,
-  SkillLibraryError,
-  SkillPreviewInput,
-  SkillPreviewResult,
-} from "./skills.ts";
 import { OrchestrationSearchThreadsError } from "./threadSearch.ts";
 import {
   ProviderMcpSignInCompleteInput,
@@ -548,17 +526,6 @@ import {
   ProjectSetEnvVariablesResult,
 } from "./envFile.ts";
 import {
-  McpServerEntry,
-  McpServerError,
-  McpServerListResult,
-  McpServerRemoveInput,
-  McpServerSetEnabledInput,
-  McpServerSignInInput,
-  McpServerSignInResult,
-  McpServerSignOutInput,
-  McpServerUpsertInput,
-} from "./mcpServers.ts";
-import {
   ProjectCloneActionInput,
   ProjectCloneActionResult,
   ProjectCloneListEvent,
@@ -695,13 +662,6 @@ export const WS_METHODS = {
   serverGetConfig: "server.getConfig",
   serverGetNpmRelease: "server.getNpmRelease",
   serverRefreshProviders: "server.refreshProviders",
-  skillsInspect: "skills.inspect",
-  skillsPreview: "skills.preview",
-  skillsInstall: "skills.install",
-  skillsUpdate: "skills.update",
-  skillsRemove: "skills.remove",
-  skillsExport: "skills.export",
-  skillsImport: "skills.import",
   toolsList: "tools.list",
   toolsAgentMcpServers: "tools.agentMcpServers",
   serverGetProviderRuntimeModeLimits: "server.getProviderRuntimeModeLimits",
@@ -772,13 +732,6 @@ export const WS_METHODS = {
   commsSend: "comms.send",
   commsSaveDraft: "comms.saveDraft",
   commsMarkRead: "comms.markRead",
-  skillsTrashList: "skillsTrash.list",
-  skillsTrashRestore: "skillsTrash.restore",
-  skillsTrashDelete: "skillsTrash.delete",
-  skillSourcesList: "skillSources.list",
-  skillSourcesUpsert: "skillSources.upsert",
-  skillSourcesRemove: "skillSources.remove",
-  skillLibraryList: "skillLibrary.list",
   serverReleaseMirrorPublished: "server.releaseMirrorPublished",
   projectsSetEnvVariables: "projects.setEnvVariables",
   terminalRunCommand: "terminal.runCommand",
@@ -804,13 +757,6 @@ export const WS_METHODS = {
   guestShareCreate: "guestShare.create",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
-  mcpServersList: "mcpServers.list",
-  mcpServersSubscribe: "mcpServers.subscribe",
-  mcpServersUpsert: "mcpServers.upsert",
-  mcpServersRemove: "mcpServers.remove",
-  mcpServersSetEnabled: "mcpServers.setEnabled",
-  mcpServersStartSignIn: "mcpServers.startSignIn",
-  mcpServersSignOut: "mcpServers.signOut",
 
   cloudGetRelayClientStatus: "cloud.getRelayClientStatus",
   cloudInstallRelayClient: "cloud.installRelayClient",
@@ -915,48 +861,6 @@ const WsServerProbeRpc = Rpc.make(WS_METHODS.serverProbe, {
     serverTime: Schema.optionalKey(IsoDateTime),
   }),
   error: EnvironmentAuthorizationError,
-});
-
-const WsSkillsInspectRpc = Rpc.make(WS_METHODS.skillsInspect, {
-  payload: SkillInspectInput,
-  success: SkillInspectResult,
-  error: EnvironmentAuthorizationError,
-});
-
-const WsSkillsPreviewRpc = Rpc.make(WS_METHODS.skillsPreview, {
-  payload: SkillPreviewInput,
-  success: SkillPreviewResult,
-  error: Schema.Union([SkillLibraryError, EnvironmentAuthorizationError]),
-});
-
-const WsSkillsInstallRpc = Rpc.make(WS_METHODS.skillsInstall, {
-  payload: SkillInstallInput,
-  success: SkillInstallResult,
-  error: Schema.Union([SkillLibraryError, EnvironmentAuthorizationError]),
-});
-
-const WsSkillsUpdateRpc = Rpc.make(WS_METHODS.skillsUpdate, {
-  payload: InstalledSkillInput,
-  success: SkillInstallResult,
-  error: Schema.Union([SkillLibraryError, EnvironmentAuthorizationError]),
-});
-
-const WsSkillsRemoveRpc = Rpc.make(WS_METHODS.skillsRemove, {
-  payload: InstalledSkillInput,
-  success: Schema.Struct({}),
-  error: Schema.Union([SkillLibraryError, EnvironmentAuthorizationError]),
-});
-
-const WsSkillsExportRpc = Rpc.make(WS_METHODS.skillsExport, {
-  payload: SkillExportInput,
-  success: SkillBundle,
-  error: Schema.Union([SkillLibraryError, EnvironmentAuthorizationError]),
-});
-
-const WsSkillsImportRpc = Rpc.make(WS_METHODS.skillsImport, {
-  payload: SkillImportInput,
-  success: Schema.Struct({}),
-  error: Schema.Union([SkillLibraryError, EnvironmentAuthorizationError]),
 });
 
 const WsServerGetConfigRpc = Rpc.make(WS_METHODS.serverGetConfig, {
@@ -2666,22 +2570,6 @@ const WsSubscribeServerLifecycleRpc = Rpc.make(WS_METHODS.subscribeServerLifecyc
   stream: true,
 });
 
-const WsSkillsTrashListRpc = Rpc.make(WS_METHODS.skillsTrashList, {
-  payload: Schema.Struct({}),
-  success: SkillTrashListResult,
-  error: Schema.Union([SkillTrashError, EnvironmentAuthorizationError]),
-});
-const WsSkillsTrashRestoreRpc = Rpc.make(WS_METHODS.skillsTrashRestore, {
-  payload: SkillTrashEntryInput,
-  success: Schema.Struct({}),
-  error: Schema.Union([SkillTrashError, EnvironmentAuthorizationError]),
-});
-const WsSkillsTrashDeleteRpc = Rpc.make(WS_METHODS.skillsTrashDelete, {
-  payload: SkillTrashEntryInput,
-  success: Schema.Struct({}),
-  error: Schema.Union([SkillTrashError, EnvironmentAuthorizationError]),
-});
-
 const WsDocsListCommentsRpc = Rpc.make(WS_METHODS.docsListComments, {
   payload: DocCommentsListInput,
   success: DocCommentsResult,
@@ -2755,27 +2643,6 @@ const WsCommsMarkReadRpc = Rpc.make(WS_METHODS.commsMarkRead, {
   success: CommsMarkReadResult,
   error: CommsRpcError,
 });
-const WsSkillSourcesListRpc = Rpc.make(WS_METHODS.skillSourcesList, {
-  payload: Schema.Struct({}),
-  success: SkillSourcesListResult,
-  error: Schema.Union([SkillSourcesError, EnvironmentAuthorizationError]),
-});
-const WsSkillSourcesUpsertRpc = Rpc.make(WS_METHODS.skillSourcesUpsert, {
-  payload: SkillSourceUpsertInput,
-  success: SkillSourcesListResult,
-  error: Schema.Union([SkillSourcesError, EnvironmentAuthorizationError]),
-});
-const WsSkillSourcesRemoveRpc = Rpc.make(WS_METHODS.skillSourcesRemove, {
-  payload: SkillSourceRemoveInput,
-  success: SkillSourcesListResult,
-  error: Schema.Union([SkillSourcesError, EnvironmentAuthorizationError]),
-});
-const WsSkillLibraryListRpc = Rpc.make(WS_METHODS.skillLibraryList, {
-  payload: SkillLibraryListInput,
-  success: SkillLibraryListResult,
-  error: Schema.Union([SkillSourcesError, EnvironmentAuthorizationError]),
-});
-
 // Fork: whether the server's release mirror has this version's archive for its platform.
 const WsServerReleaseMirrorPublishedRpc = Rpc.make(WS_METHODS.serverReleaseMirrorPublished, {
   payload: Schema.Struct({ version: TrimmedNonEmptyString }),
@@ -2795,44 +2662,6 @@ const WsTerminalRunCommandRpc = Rpc.make(WS_METHODS.terminalRunCommand, {
   payload: TerminalRunCommandInput,
   success: TerminalRunCommandResult,
   error: Schema.Union([TerminalRunCommandError, EnvironmentAuthorizationError]),
-});
-
-const WsMcpServersListRpc = Rpc.make(WS_METHODS.mcpServersList, {
-  payload: Schema.Struct({}),
-  success: McpServerListResult,
-  error: Schema.Union([McpServerError, EnvironmentAuthorizationError]),
-});
-const WsMcpServersSubscribeRpc = Rpc.make(WS_METHODS.mcpServersSubscribe, {
-  payload: Schema.Struct({}),
-  success: McpServerListResult,
-  error: Schema.Union([McpServerError, EnvironmentAuthorizationError]),
-  stream: true,
-});
-const WsMcpServersUpsertRpc = Rpc.make(WS_METHODS.mcpServersUpsert, {
-  payload: McpServerUpsertInput,
-  success: McpServerEntry,
-  error: Schema.Union([McpServerError, EnvironmentAuthorizationError]),
-});
-const WsMcpServersRemoveRpc = Rpc.make(WS_METHODS.mcpServersRemove, {
-  payload: McpServerRemoveInput,
-  success: Schema.Struct({}),
-  error: Schema.Union([McpServerError, EnvironmentAuthorizationError]),
-});
-const WsMcpServersSetEnabledRpc = Rpc.make(WS_METHODS.mcpServersSetEnabled, {
-  payload: McpServerSetEnabledInput,
-  success: McpServerEntry,
-  error: Schema.Union([McpServerError, EnvironmentAuthorizationError]),
-});
-
-const WsMcpServersStartSignInRpc = Rpc.make(WS_METHODS.mcpServersStartSignIn, {
-  payload: McpServerSignInInput,
-  success: McpServerSignInResult,
-  error: Schema.Union([McpServerError, EnvironmentAuthorizationError]),
-});
-const WsMcpServersSignOutRpc = Rpc.make(WS_METHODS.mcpServersSignOut, {
-  payload: McpServerSignOutInput,
-  success: McpServerEntry,
-  error: Schema.Union([McpServerError, EnvironmentAuthorizationError]),
 });
 
 const WsWorkflowsSubscribeRpc = Rpc.make(WS_METHODS.workflowsSubscribe, {
@@ -3002,13 +2831,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsCommsSendRpc,
   WsCommsSaveDraftRpc,
   WsCommsMarkReadRpc,
-  WsSkillsTrashListRpc,
-  WsSkillsTrashRestoreRpc,
-  WsSkillsTrashDeleteRpc,
-  WsSkillSourcesListRpc,
-  WsSkillSourcesUpsertRpc,
-  WsSkillSourcesRemoveRpc,
-  WsSkillLibraryListRpc,
   WsServerReleaseMirrorPublishedRpc,
   WsProjectsSetEnvVariablesRpc,
   WsTerminalRunCommandRpc,
@@ -3030,13 +2852,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerProbeRpc,
   WsServerGetConfigRpc,
   WsServerRefreshProvidersRpc,
-  WsSkillsInspectRpc,
-  WsSkillsPreviewRpc,
-  WsSkillsInstallRpc,
-  WsSkillsUpdateRpc,
-  WsSkillsRemoveRpc,
-  WsSkillsExportRpc,
-  WsSkillsImportRpc,
   WsToolsListRpc,
   WsToolsAgentMcpServersRpc,
   WsServerUpdateProviderRpc,
@@ -3127,13 +2942,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentFeedbackAnswerRequestRpc,
   WsScheduledTasksListWebhookDeliveriesRpc,
   WsScheduledTasksGetWebhookDeliveryRpc,
-  WsMcpServersListRpc,
-  WsMcpServersSubscribeRpc,
-  WsMcpServersUpsertRpc,
-  WsMcpServersRemoveRpc,
-  WsMcpServersSetEnabledRpc,
-  WsMcpServersStartSignInRpc,
-  WsMcpServersSignOutRpc,
   WsServerReportClientActivityRpc,
   WsCloudGetRelayClientStatusRpc,
   WsCloudInstallRelayClientRpc,

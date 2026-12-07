@@ -63,20 +63,13 @@ const event = (type: string, data: Record<string, unknown>): ProviderReplayEntry
 const labelled = (entry: ProviderReplayEntry, label: string): ProviderReplayEntry =>
   entry.type === "runtime_exit" ? entry : { ...entry, label };
 /**
- * MCP rules are last-match-wins; allow this thread after denying all T3 servers,
- * including MCP hub servers, which carry a per-thread digest prefix.
+ * MCP rules are last-match-wins; allow this thread after denying all T3 servers.
  * No thread's own MCP servers are allowed, since these threads have none.
  */
 const mcpRules = (name: string) => [
   { action: "t3-code-*", resource: "*", effect: "deny" },
   {
     action: `t3-code-${NodeCrypto.createHash("sha256").update(`thread:${name}`).digest("hex").slice(0, 16)}_*`,
-    resource: "*",
-    effect: "allow",
-  },
-  { action: "t3-mcp-*", resource: "*", effect: "deny" },
-  {
-    action: `t3-mcp-${NodeCrypto.createHash("sha256").update(`thread:${name}`).digest("hex").slice(0, 8)}-*`,
     resource: "*",
     effect: "allow",
   },

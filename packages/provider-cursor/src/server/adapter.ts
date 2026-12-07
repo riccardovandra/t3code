@@ -223,12 +223,10 @@ const T3_MCP_SERVER = "t3-code";
 
 export function cursorMcpServers(
   session: McpProviderSession.McpProviderSessionConfig | undefined,
-  runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy,
 ): Record<string, McpServerConfig> | undefined {
   if (session === undefined) {
     return undefined;
   }
-  const headers = { Authorization: session.authorizationHeader };
   const servers = session.tools?.servers ?? [];
   return {
     ...Object.fromEntries(
@@ -248,13 +246,13 @@ export function cursorMcpServers(
             },
       ]),
     ),
-    [T3_MCP_SERVER]: { type: "http", url: session.endpoint, headers },
-    ...Object.fromEntries(
-      McpProviderSession.upstreamServersFor(session, runtimePolicy).map((server) => [
-        server.name,
-        { type: "http" as const, url: server.endpoint, headers },
-      ]),
-    ),
+    [T3_MCP_SERVER]: {
+      type: "http",
+      url: session.endpoint,
+      headers: {
+        Authorization: session.authorizationHeader,
+      },
+    },
   };
 }
 
@@ -3129,9 +3127,13 @@ export const makeCursorAdapterV2 = Effect.fn("makeCursorAdapterV2")(function* (
             let starting = true;
             // The message depends on which servers run, so a retry without blocked servers rebuilds it.
             const sendWithout = Effect.fnUntraced(function* (blocked: ReadonlySet<string>) {
-              const mcpServers = blocked.has(T3_MCP_SERVER)
+              const injected = blocked.has(T3_MCP_SERVER)
                 ? undefined
-                : cursorMcpServers(mcpSession, turnInput.runtimePolicy);
+                : cursorMcpServers(mcpSession);
+              // Without blocked servers, so the Docs section follows the servers the run gets.
+              const mcpServers =
+                injected &&
+                Object.fromEntries(Object.entries(injected).filter(([name]) => !blocked.has(name)));
               const hasDeviceTools =
                 mcpServers !== undefined && mcpSession?.capabilities?.has("device") === true;
               // A replay resends the stopped request as written, T3 instructions included.

@@ -304,7 +304,6 @@ export const make = Effect.gen(function* () {
       ...(desktopAppUpdate ? { desktopAppUpdate: true, desktopAppChannelSwitch: true } : {}),
       ...(serverReleaseMirror ? { serverReleaseMirror: true } : {}),
       serverBrowser: true,
-      mcpServers: true,
       peerLinks: true,
       mcpModeLimitHeader: true,
       linkFence: true,

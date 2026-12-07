@@ -1,5 +1,9 @@
-import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
+import {
+  AuthProvidersManageScope,
+  type EnvironmentId,
+  type ProjectId,
+  type ScopedThreadRef,
+} from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import { T } from "gt-react";
 import { useLayoutEffect } from "react";
@@ -7,7 +11,7 @@ import { useLayoutEffect } from "react";
 import type { DraftId } from "~/composerDraftStore";
 import type { RightPanelSurface } from "~/rightPanelStore";
 import { BrowserSurfaceSlot } from "~/browser/BrowserSurfaceSlot";
-import { serverEnvironment } from "~/state/server";
+import { useEnvironmentScope } from "~/state/session";
 
 import { Button } from "../ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
@@ -54,9 +58,8 @@ function DocsCloudSlot(props: Parameters<typeof DocsSurfaceContent>[0] & { baseU
 }
 
 function ConnectDocsCloud(props: { readonly environmentId: EnvironmentId }) {
-  const canConnect = useAtomValue(
-    serverEnvironment.upsertMcpServer.permissionAtom(props.environmentId),
-  );
+  // Connecting saves an MCP server to settings.json, which needs providers authority.
+  const canConnect = useEnvironmentScope(props.environmentId, AuthProvidersManageScope);
   return (
     <Empty className="flex-1">
       <EmptyHeader>
@@ -83,13 +86,13 @@ function ConnectDocsCloud(props: { readonly environmentId: EnvironmentId }) {
             size="sm"
             render={
               <Link
-                to="/settings/mcp-servers"
+                to="/settings/up-extensions"
                 search={{ machine: props.environmentId }}
-                hash="docs-cloud"
+                hash="up-docs"
               />
             }
           >
-            <T>Open MCP servers settings</T>
+            <T>Open UP Extensions</T>
           </Button>
         </EmptyContent>
       ) : null}

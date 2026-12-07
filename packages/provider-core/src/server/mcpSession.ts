@@ -52,17 +52,6 @@ export const EMPTY_MCP_PROVIDER_SESSION_TOOLS: McpProviderSessionTools = {
   fingerprint: "",
 };
 
-/**
- * A user-configured MCP server, reached through T3 Code's forwarding route
- * with the same `authorizationHeader` as `t3-code`. The upstream credential
- * stays on the server and never appears here.
- */
-export interface McpUpstreamServerEntry {
-  /** A unique lowercase slug that never collides with `t3-code`. */
-  readonly name: string;
-  readonly endpoint: string;
-}
-
 export interface McpProviderSessionConfig {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -74,7 +63,6 @@ export interface McpProviderSessionConfig {
   readonly browserToolsAvailable: boolean;
   readonly capabilities?: ReadonlySet<string>;
   readonly agentDeviceEnvironment?: Readonly<Record<string, string>>;
-  readonly upstreamServers?: ReadonlyArray<McpUpstreamServerEntry>;
   /** True while a delegated task this thread started will wake it with its result. */
   readonly hasPendingWake?: Effect.Effect<boolean>;
   /** The user's servers and skill switches; absent means none. */
@@ -84,24 +72,6 @@ export interface McpProviderSessionConfig {
    * Its failed startup then gets a Sign in card, which a plain gateway refusal never shows.
    */
   readonly gatewaySignInRequired?: (server: string) => Effect.Effect<boolean>;
-}
-
-const isReadOnlySandbox = (sandboxPolicy: unknown): boolean =>
-  typeof sandboxPolicy === "object" &&
-  sandboxPolicy !== null &&
-  "type" in sandboxPolicy &&
-  sandboxPolicy.type === "readOnly";
-
-/**
- * Upstream tools can write anywhere the user's accounts reach, which a
- * read-only sandbox cannot police, so read-only sessions get none.
- */
-export function upstreamServersFor(
-  config: Pick<McpProviderSessionConfig, "upstreamServers"> | undefined,
-  runtimePolicy: { readonly sandboxPolicy?: unknown } | undefined,
-): ReadonlyArray<McpUpstreamServerEntry> {
-  if (isReadOnlySandbox(runtimePolicy?.sandboxPolicy)) return [];
-  return config?.upstreamServers ?? [];
 }
 
 export function withAgentDeviceEnvironment(

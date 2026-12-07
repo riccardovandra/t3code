@@ -1,17 +1,13 @@
 /**
- * DocsCloudSendTo - copies a Docs Cloud doc into another app as a new page,
- * through that app's MCP server in this environment's hub. The server reads
- * the doc with the hub's Docs Cloud token, so the frame never handles either
- * credential.
- *
- * @module DocsCloudSendTo
+ * DocsCloudSendTo - copies a Docs Cloud doc into another app through that app's MCP server in
+ * settings.json. The server reads the doc with the stored token, so the frame never handles
+ * either credential.
  */
 import {
   DocsCloudError,
   DocsCloudSendToError,
   type DocsCloudSendToInput,
   type DocsCloudSendToResult,
-  type McpServerEntry,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -19,12 +15,11 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
-import * as McpServerRegistry from "../mcpHub/McpServerRegistry.ts";
-import * as McpUpstreamClients from "../mcpHub/McpUpstreamClients.ts";
+import * as ConfiguredMcpClients from "../mcp/ConfiguredMcpClients.ts";
 import { type Connection, docsCloudConnection } from "./DocsCloudImport.ts";
 
-/** A hub entry is Notion's when its name or address says so, as users name them freely. */
-export const isNotionServer = (server: McpServerEntry): boolean =>
+/** A server is Notion's when its name or address says so, as users name them freely. */
+export const isNotionServer = (server: ConfiguredMcpClients.ConfiguredMcpServer): boolean =>
   /notion/i.test(server.name) ||
   (server.transport.type === "http" &&
     /(^|\.)notion\.(com|so)$/i.test(hostOf(server.transport.url)));
@@ -75,8 +70,7 @@ export class DocsCloudSendTo extends Context.Service<
 
 const make = Effect.gen(function* () {
   const http = yield* HttpClient.HttpClient;
-  const registry = yield* McpServerRegistry.McpServerRegistry;
-  const clients = yield* McpUpstreamClients.McpUpstreamClients;
+  const clients = yield* ConfiguredMcpClients.ConfiguredMcpClients;
 
   const fetchDoc = Effect.fn("DocsCloudSendTo.fetchDoc")(function* (
     conn: Connection,
@@ -127,7 +121,7 @@ const make = Effect.gen(function* () {
     return { title: summary.doc.title, markdown };
   });
 
-  const upstreamError = (error: McpUpstreamClients.McpUpstreamError) => {
+  const upstreamError = (error: ConfiguredMcpClients.ConfiguredMcpError) => {
     switch (error.reason) {
       case "needs_sign_in":
       case "rejected_credential":
@@ -142,7 +136,7 @@ const make = Effect.gen(function* () {
 
   const sendTo: DocsCloudSendTo["Service"]["sendTo"] = Effect.fn("DocsCloudSendTo.sendTo")(
     function* (input) {
-      const { servers } = yield* registry.list.pipe(
+      const servers = yield* clients.servers.pipe(
         Effect.mapError(
           (cause) => new DocsCloudSendToError({ reason: "failed", detail: cause.message }),
         ),
@@ -150,8 +144,8 @@ const make = Effect.gen(function* () {
       const server = servers.find((entry) => entry.enabled && isNotionServer(entry));
       if (!server) return yield* new DocsCloudSendToError({ reason: "not_connected" });
 
-      const doc = yield* fetchDoc(yield* docsCloudConnection(registry), input.docId);
-      const session = yield* clients.open(server.id).pipe(Effect.mapError(upstreamError));
+      const doc = yield* fetchDoc(yield* docsCloudConnection(clients), input.docId);
+      const session = yield* clients.open(server.name).pipe(Effect.mapError(upstreamError));
       const tools = yield* session.request("tools/list", {}).pipe(
         Effect.mapError(upstreamError),
         Effect.flatMap((listed) =>

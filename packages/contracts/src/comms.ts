@@ -148,11 +148,11 @@ export class CommsError extends Schema.TaggedError<CommsError>()("CommsError", {
   override get message(): string {
     switch (this.reason) {
       case "not_found":
-        return "That source is no longer connected. Check Settings → MCP servers.";
+        return "That source is no longer connected. Check Settings → Tools.";
       case "disabled":
-        return "That source is turned off in Settings → MCP servers.";
+        return "That source is turned off in Settings → Tools.";
       case "needs_sign_in":
-        return this.detail ?? "That source needs sign-in in Settings → MCP servers.";
+        return this.detail ?? "That source needs sign-in in Settings → Tools.";
       case "unavailable":
         return "Could not reach that source. Try again.";
       case "send_disabled":

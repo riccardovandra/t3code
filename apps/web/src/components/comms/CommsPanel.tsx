@@ -56,8 +56,8 @@ export function CommsPanel(props: {
             </p>
             <p>
               <T>
-                Add a Slack or Google MCP server in Settings → MCP servers, then reopen Comms to
-                read and answer Slack and Gmail here.
+                Add a Slack or Google MCP server in Settings → Tools, then reopen Comms to read and
+                answer Slack and Gmail here.
               </T>
             </p>
             {error ? <p className="mt-2 text-destructive">{error}</p> : null}

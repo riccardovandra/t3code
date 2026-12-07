@@ -1948,17 +1948,6 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push({
     kind: "action",
-    value: "action:add-mcp-server",
-    searchTerms: ["add mcp server", "mcp", "model context protocol", "connector", "tools"],
-    title: gt`Add MCP server`,
-    icon: <PlugIcon className={ITEM_ICON_CLASS} />,
-    run: async () => {
-      await navigate({ to: "/settings/mcp-servers", search: { add: true } });
-    },
-  });
-
-  actionItems.push({
-    kind: "action",
     value: "action:settings",
     searchTerms: ["settings", "preferences", "configuration", "keybindings"],
     title: gt`Open settings`,

@@ -29,7 +29,6 @@ export type SettingsPath =
   | "/settings/snap-shot"
   | "/settings/providers"
   | "/settings/tools"
-  | "/settings/mcp-servers"
   | "/settings/threads"
   | "/settings/browser"
   | "/settings/devices"
@@ -41,6 +40,7 @@ export type SettingsPath =
   | "/settings/secrets"
   | "/settings/maintenance"
   | "/settings/labs"
+  | "/settings/up-extensions"
   | "/settings/about"
   | "/settings/archived";
 
@@ -111,12 +111,11 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/keybindings": msg("Keybindings"),
   "/settings/snap-shot": msg("SnapShots"),
   "/settings/providers": msg("Providers"),
-  "/settings/tools": msg("Tools"),
-  "/settings/mcp-servers": msg("MCP servers"),
   "/settings/threads": msg("Threads"),
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
+  "/settings/tools": msg("Tools"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
   "/settings/connections": msg("Environments"),
@@ -124,6 +123,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/secrets": msg("Secrets"),
   "/settings/maintenance": msg("Maintenance"),
   "/settings/labs": msg("Labs"),
+  "/settings/up-extensions": msg("UP Extensions"),
   "/settings/about": msg("About"),
   "/settings/voice": msg("Voice"),
   "/settings/archived": msg("Archive"),
@@ -162,7 +162,6 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     paths: [
       "/settings/providers",
       "/settings/tools",
-      "/settings/mcp-servers",
       "/settings/threads",
       "/settings/browser",
       "/settings/devices",
@@ -180,7 +179,13 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   {
     heading: msg("More"),
     headingHidden: true,
-    paths: ["/settings/maintenance", "/settings/labs", "/settings/about", "/settings/archived"],
+    paths: [
+      "/settings/maintenance",
+      "/settings/labs",
+      "/settings/up-extensions",
+      "/settings/about",
+      "/settings/archived",
+    ],
   },
 ];
 
@@ -206,10 +211,9 @@ const navGroupsWithout = (hidden: ReadonlySet<string>) =>
 /** Built once per combination, so the sidebar gets a stable list. */
 const NAV_GROUPS_BY_AVAILABILITY: Readonly<Record<string, ReturnType<typeof navGroupsWithout>>> = {
   "11": navGroupsWithout(new Set()),
-  // Fork: Tools also holds Skills, so it stays listed without the Labs MCP gateway.
-  "10": navGroupsWithout(new Set()),
+  "10": navGroupsWithout(new Set(["/settings/tools"])),
   "01": navGroupsWithout(new Set(["/settings/secrets"])),
-  "00": navGroupsWithout(new Set(["/settings/secrets"])),
+  "00": navGroupsWithout(new Set(["/settings/secrets", "/settings/tools"])),
 };
 
 export function keybindingSearchAnchorId<Command extends KeybindingCommand>(command: Command) {
@@ -1161,19 +1165,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
-    id: "mcp-servers",
-    title: "MCP servers",
-    to: "/settings/mcp-servers",
-    searchTerms: [
-      "mcp model context protocol servers connectors tools add url command stdio oauth sign in sign out notion gmail slack header api key",
-    ],
-  },
-  {
-    id: "docs-cloud",
-    title: "Docs Cloud",
-    to: "/settings/mcp-servers",
-    targetId: "docs-cloud",
-    searchTerms: ["docs cloud hosted documents editor api token url agents docs panel"],
+    id: "up-docs",
+    title: msg("UP Docs"),
+    to: "/settings/up-extensions",
+    targetId: "up-docs",
+    scope: "environment",
+    searchTerms: [msg("up docs cloud hosted documents editor api token url agents docs panel")],
   },
   {
     id: "usage-providers",
@@ -1188,10 +1185,12 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "usage-limit-failover",
-    title: "Usage limit failover",
+    title: msg("Usage limit failover"),
     to: "/settings/providers",
     searchTerms: [
-      "failover fallback switch account provider instance usage limit exhausted rate limited order",
+      msg(
+        "failover fallback switch account provider instance usage limit exhausted rate limited order",
+      ),
     ],
     providerSettingsOnly: true,
   },
@@ -1217,25 +1216,30 @@ const SETTINGS_SEARCH_ITEMS = [
     providerSettingsOnly: true,
   },
   {
-    id: "tools-skills",
-    title: "Skills",
-    to: "/settings/tools",
-    scope: "project-defaults",
-    searchTerms: [
-      "agent skills SKILL.md disable enable hide turn off slash commands .agents claude codex cursor install add npx skills github repo update remove scripts conflict",
-    ],
-  },
-  {
     id: "scheduled-tasks",
     title: msg("Scheduled tasks"),
     to: "/settings/scheduled-tasks",
   },
   {
+    id: "mcp-servers",
+    title: msg("MCP servers"),
+    to: "/settings/tools",
+    scope: "environment",
+    mcpGatewayOnly: true,
+    // One entry: Found in your agents is hidden from connections that can't add servers.
+    searchTerms: [
+      msg("tools mcp server add edit remove sign in sign out oauth gateway connector token revoke"),
+      msg("import mcp servers claude codex grok cursor kiro antigravity config"),
+    ],
+  },
+  {
     id: "scheduled-tasks-webhook-public-url",
-    title: "Public webhook address",
+    title: msg("Public webhook address"),
     to: "/settings/scheduled-tasks",
     scope: "environment-defaults",
-    searchTerms: ["webhook public url base address https tailscale funnel reverse proxy tunnel"],
+    searchTerms: [
+      msg("webhook public url base address https tailscale funnel reverse proxy tunnel"),
+    ],
   },
   {
     id: "agent-browser-access",
@@ -1660,8 +1664,6 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/snap-shot": null,
   "/settings/keybindings": null,
   "/settings/providers": null,
-  "/settings/tools": null,
-  "/settings/mcp-servers": null,
   "/settings/threads": null,
   "/settings/browser": null,
   "/settings/devices": null,
@@ -1671,8 +1673,10 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/access": "connections",
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
+  "/settings/tools": null,
   "/settings/maintenance": null,
   "/settings/labs": null,
+  "/settings/up-extensions": null,
   "/settings/about": null,
   "/settings/archived": "project-defaults",
 };

@@ -72,7 +72,7 @@ export const SkillPreviewResult = Schema.Struct({ skills: Schema.Array(SkillPrev
 export type SkillPreviewResult = typeof SkillPreviewResult.Type;
 
 /** The most skills one install takes; a bigger pack installs in several goes. */
-export const MAX_SKILLS_PER_INSTALL = 200;
+const MAX_SKILLS_PER_INSTALL = 200;
 
 export const SkillInstallInput = Schema.Struct({
   source: SkillSource,

@@ -41,7 +41,7 @@ const ToolsState = Schema.Struct({ disabledSkills: Schema.Array(Schema.String) }
 const ToolsReadTool = Tool.make("t3_tools_read", {
   ...shared,
   description:
-    "Read the skills switched off for this environment or one project. MCP servers are listed with mcp_servers_list (Settings → MCP Servers) and t3_mcp_servers_read (settings.json).",
+    "Read the skills switched off for this environment or one project. MCP servers are read with t3_mcp_servers_read (settings.json, shown in Settings → Tools).",
   parameters: Schema.Struct(Scope),
   success: ToolsState,
 })
@@ -51,7 +51,7 @@ const ToolsReadTool = Tool.make("t3_tools_read", {
 const ToolsUpdateTool = Tool.make("t3_tools_update", {
   ...shared,
   description:
-    "Turn skills on or off for this environment or one project. Skills are named as agents invoke them. Requires a live full-access/default calling thread. Applies to new agent sessions. MCP servers are switched with mcp_server_set_enabled (Settings → MCP Servers) or t3_mcp_server_update (settings.json).",
+    "Turn skills on or off for this environment or one project. Skills are named as agents invoke them. Requires a live full-access/default calling thread. Applies to new agent sessions. MCP servers are switched with t3_mcp_server_update (settings.json, shown in Settings → Tools).",
   parameters: Schema.Struct({
     ...Scope,
     skills: Schema.optional(

@@ -144,8 +144,6 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.serverRefreshUsageRates]: AuthDiagnosticsReadScope,
   [WS_METHODS.serverSignalProcess]: AuthEnvironmentMaintainScope,
   [WS_METHODS.serverReportClientActivity]: AuthOrchestrationReadScope,
-  [WS_METHODS.mcpServersList]: AuthOrchestrationReadScope,
-  [WS_METHODS.mcpServersSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.docsListComments]: AuthOrchestrationReadScope,
   [WS_METHODS.docsCreateComment]: AuthOrchestrationOperateScope,
   [WS_METHODS.docsReplyComment]: AuthOrchestrationOperateScope,
@@ -206,16 +204,6 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.sourceControlAppAccess]: AuthOrchestrationReadScope,
   [WS_METHODS.sourceControlStarred]: AuthOrchestrationReadScope,
   [WS_METHODS.subscribeProjectClones]: AuthOrchestrationReadScope,
-  // The server lists skill folders itself; a client never names a path.
-  [WS_METHODS.skillsInspect]: AuthFilesystemReadScope,
-  // A preview unpacks a source into a temp folder and deletes it.
-  [WS_METHODS.skillsPreview]: AuthFilesystemReadScope,
-  // Packs a folder an agent reports for that skill, nothing a client names.
-  [WS_METHODS.skillsExport]: AuthFilesystemReadScope,
-  [WS_METHODS.skillsTrashList]: AuthFilesystemReadScope,
-  // Fork: saved sources and the library previews them like skills.preview.
-  [WS_METHODS.skillSourcesList]: AuthFilesystemReadScope,
-  [WS_METHODS.skillLibraryList]: AuthFilesystemReadScope,
   // Fork: a yes/no about the server's own update mirror, as public as its version.
   [WS_METHODS.serverReleaseMirrorPublished]: AuthOrchestrationReadScope,
   // Listing a server's tools runs its command with its stored secrets, which

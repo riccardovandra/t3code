@@ -17,9 +17,7 @@ import {
   TurnItemId,
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2ThreadShell,
-  McpServerId,
   McpServerName,
-  type McpServerEntry,
 } from "@t3tools/contracts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ThreadViewers from "../../orchestration-v2/ThreadViewers.ts";
@@ -29,7 +27,6 @@ import * as TestClock from "effect/testing/TestClock";
 import * as Layer from "effect/Layer";
 import * as HandoffTestkit from "../../peer/handoff/ThreadHandoff.testkit.ts";
 import * as Schema from "effect/Schema";
-import * as Stream from "effect/Stream";
 import { McpAttachmentInput } from "./attachment/input.ts";
 import { McpSchema, McpServer } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
@@ -42,7 +39,7 @@ import {
 } from "../../orchestration-v2/Orchestrator.ts";
 
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
-import * as McpServerRegistry from "../../mcpHub/McpServerRegistry.ts";
+import * as ConfiguredMcpClients from "../ConfiguredMcpClients.ts";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as ServerConfig from "../../config.ts";
 import * as ProviderAdapterRegistry from "../../orchestration-v2/ProviderAdapterRegistry.ts";
@@ -304,19 +301,17 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
   ),
 );
 
-const hubServer = (name: string, enabled: boolean): McpServerEntry => ({
-  id: McpServerId.make(`server-${name}`),
+const configuredServer = (
+  name: string,
+  enabled: boolean,
+): ConfiguredMcpClients.ConfiguredMcpServer => ({
   name: McpServerName.make(name),
   enabled,
   // Port 1 refuses at once, so a Docs Cloud tool that does get called fails locally.
-  transport: { type: "http", url: "http://127.0.0.1:1/mcp" },
-  auth: { type: "none" },
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
-  status: enabled ? { state: "idle" } : { state: "disabled" },
+  transport: { type: "http", url: "http://127.0.0.1:1/mcp", headers: [] },
 });
 
-const docsToolkitLayer = (servers: ReadonlyArray<McpServerEntry>) =>
+const docsToolkitLayer = (servers: ReadonlyArray<ConfiguredMcpClients.ConfiguredMcpServer>) =>
   Layer.unwrap(
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -346,9 +341,8 @@ const docsToolkitLayer = (servers: ReadonlyArray<McpServerEntry>) =>
           Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/named" }),
         ),
         Layer.provide(
-          Layer.mock(McpServerRegistry.McpServerRegistry)({
-            list: Effect.succeed({ servers }),
-            subscribeList: Stream.make({ servers }),
+          Layer.mock(ConfiguredMcpClients.ConfiguredMcpClients)({
+            servers: Effect.succeed(servers),
           }),
         ),
         Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" })),
@@ -411,9 +405,9 @@ const callDocsTool = (name: string) =>
 
 // Docs Cloud shows the project's files too, so their tools stay in every configuration.
 it.effect.each([
-  ["Docs Cloud connected", [hubServer("docs-cloud", true)]],
-  ["no Docs Cloud entry", [hubServer("linear", true)]],
-  ["a disabled Docs Cloud entry", [hubServer("docs-cloud", false)]],
+  ["Docs Cloud connected", [configuredServer("docs-cloud", true)]],
+  ["no Docs Cloud entry", [configuredServer("linear", true)]],
+  ["a disabled Docs Cloud entry", [configuredServer("docs-cloud", false)]],
 ] as const)("lists the same docs tools with %s", ([, servers]) =>
   Effect.gen(function* () {
     for (const name of [...PROJECT_FILE_DOCS_TOOLS, "docs_cloud_project", "docs_cloud_import"]) {

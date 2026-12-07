@@ -291,10 +291,6 @@
       "types": "./src/docsCloudLocalComments.ts",
       "default": "./src/docsCloudLocalComments.ts"
     },
-    "./mcp-servers": {
-      "types": "./src/mcpServers.ts",
-      "default": "./src/mcpServers.ts"
-    },
     "./webhook-address": {
       "types": "./src/webhookAddress.ts",
       "default": "./src/webhookAddress.ts"

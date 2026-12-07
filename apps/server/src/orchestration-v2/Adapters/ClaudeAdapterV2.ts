@@ -3044,10 +3044,9 @@ export function claudeMcpQueryOverrides(input: {
     return input.allowedTools === undefined ? {} : { allowedTools: input.allowedTools };
   }
   const tools = session.tools ?? McpProviderSession.EMPTY_MCP_PROVIDER_SESSION_TOOLS;
-  const upstreamServers = input.readOnlySandbox ? [] : (session.upstreamServers ?? []);
   const mcpAllowedTools = input.readOnlySandbox
     ? CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS
-    : [CLAUDE_T3_MCP_TOOL_WILDCARD, ...upstreamServers.map((server) => `mcp__${server.name}__*`)];
+    : [CLAUDE_T3_MCP_TOOL_WILDCARD];
   // The user's servers are not pre-approved: full access already skips the
   // prompt, so an allow rule would only bypass the modes that ask to approve.
   return {
@@ -3062,16 +3061,6 @@ export function claudeMcpQueryOverrides(input: {
         },
         timeout: CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
       },
-      ...Object.fromEntries(
-        upstreamServers.map((server) => [
-          server.name,
-          {
-            type: "http" as const,
-            url: server.endpoint,
-            headers: { Authorization: session.authorizationHeader },
-          },
-        ]),
-      ),
     },
     ...(tools.disabledSkills.length === 0
       ? {}

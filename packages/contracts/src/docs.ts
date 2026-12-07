@@ -228,9 +228,9 @@ export class DocsCloudSendToError extends Schema.TaggedError<DocsCloudSendToErro
   override get message(): string {
     switch (this.reason) {
       case "not_connected":
-        return "Connect Notion in Settings → MCP Servers.";
+        return "Connect Notion in Settings → Tools.";
       case "needs_sign_in":
-        return "Sign in to Notion in Settings → MCP Servers.";
+        return "Sign in to Notion in Settings → Tools.";
       case "unsupported":
         return "The connected Notion MCP server cannot create pages.";
       case "failed":
@@ -253,11 +253,11 @@ export class DocsCloudError extends Schema.TaggedError<DocsCloudError>()("DocsCl
   override get message(): string {
     switch (this.reason) {
       case "not_configured":
-        return "Docs Cloud is not set up. Add it under Settings > MCP servers.";
+        return "UP Docs is not connected. Connect it in Settings → UP Extensions.";
       case "unreachable":
         return "Docs Cloud could not be reached. Check the connection and try again.";
       case "unauthorized":
-        return "Docs Cloud rejected the API token. Paste a new one under Settings > MCP servers.";
+        return "UP Docs rejected the API token. Paste a new one in Settings → UP Extensions.";
       case "failed":
         return `Docs Cloud returned an error${this.detail ? ` (${this.detail})` : ""}.`;
       case "not_found":

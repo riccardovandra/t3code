@@ -98,9 +98,8 @@ import * as ProviderHostPathWatcher from "./provider/ProviderHostPathWatcher.ts"
 import * as ProjectSettingsOverrideSweep from "./provider/ProjectSettingsOverrideSweep.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import * as McpHttpServer from "./mcp/McpHttpServer.ts";
-import * as McpServerOAuth from "./mcpHub/McpServerOAuth.ts";
-import * as McpServerRegistry from "./mcpHub/McpServerRegistry.ts";
-import * as McpUpstreamClients from "./mcpHub/McpUpstreamClients.ts";
+import * as ConfiguredMcpClients from "./mcp/ConfiguredMcpClients.ts";
+import * as McpHubMigration from "./mcp/McpHubMigration.ts";
 import * as DocCommentsService from "./docs/DocCommentsService.ts";
 import * as DocsCloudConnection from "./docs/DocsCloudConnection.ts";
 import * as DocsCloudImport from "./docs/DocsCloudImport.ts";
@@ -828,6 +827,8 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ProviderInstallation.layer,
   ReplayMarkers.layer,
   Layer.effectDiscard(ProjectSettingsOverrideSweep.sweep),
+  // Fork: the retired MCP hub's servers move into settings.json before any session reads it.
+  McpHubMigration.layer,
   SkillSources.layer.pipe(
     Layer.provideMerge(SkillLibrary.layer.pipe(Layer.provide(ProcessRunner.layer))),
   ),
@@ -887,10 +888,8 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
       McpProviderSessions.layer,
     ),
   ),
-  Layer.provideMerge(McpServerOAuth.layer),
-  // Below the provider sessions, which inject enabled servers, and the routes
-  // that edit and forward them, so both share one list and one status map.
-  Layer.provideMerge(McpServerRegistry.layer),
+  // Fork: one pool of server-side MCP clients for Comms and Docs Cloud.
+  Layer.provideMerge(ConfiguredMcpClients.layer),
   Layer.provideMerge(
     OpenCodeRuntime.layer.pipe(
       Layer.provide(
@@ -976,7 +975,6 @@ const layerMakeRoutes = Layer.mergeAll(
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,
-    McpServerOAuth.layerCallbackRoute,
     ServerBrowserStream.routeLayer,
     PreviewTunnel.routeLayer,
     ServerHttp.layerStaticAndDevRoute,
@@ -1019,8 +1017,6 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.provide(
     PullRequestReviewGuideService.layer.pipe(Layer.provide(PullRequestReviewGuides.layer)),
   ),
-  // One pool of upstream clients serves every thread.
-  Layer.provide(McpUpstreamClients.layer),
   // delegate_task to a linked environment, from /mcp and the follower above.
   Layer.provide(RemoteDelegation.layer.pipe(Layer.provide(ProjectionStoreV2.layer))),
   // Links agents ask for: shown in a thread from /mcp, answered over WebSocket.

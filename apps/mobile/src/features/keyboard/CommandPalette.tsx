@@ -374,13 +374,6 @@ export function CommandPalette(props: {
         run: () => openSettings(navigation, "SettingsScheduledTasks"),
       },
       {
-        key: "mcpServers",
-        kind: "action",
-        title: "MCP servers",
-        searchTerms: ["mcp", "connectors", "tools", "sign in"],
-        run: () => openSettings(navigation, "SettingsMcpServers"),
-      },
-      {
         key: "usage",
         kind: "action",
         title: gt({ context: "command, opens usage settings" })`Usage`,

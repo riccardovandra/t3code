@@ -223,7 +223,7 @@ const SURFACE_DISABLED_REASONS = {
   pullRequests: msg("This thread has no linked items."),
   device: msg("Devices are only available from a thread."),
   docs: msg("Docs are only available from a thread with a project folder."),
-  comms: msg("Connect a Slack MCP server in Settings → MCP servers to use Comms."),
+  comms: msg("Connect a Slack MCP server in Settings → Tools to use Comms."),
   sideChat: msg("Side chats start after the first message."),
 } as const;
 
@@ -251,7 +251,7 @@ const SURFACE_UNAVAILABLE_HINTS = {
   pullRequests: msg("No linked items available."),
   device: msg("Available from a thread."),
   docs: msg("Available from a thread with a project folder."),
-  comms: msg("Connect Slack in Settings → MCP servers."),
+  comms: msg("Connect Slack in Settings → Tools."),
   sideChat: msg("Available after the first message."),
 } as const;
 

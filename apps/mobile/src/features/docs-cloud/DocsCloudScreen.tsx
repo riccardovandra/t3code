@@ -1,8 +1,8 @@
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { useAtomValue } from "@effect/atom-react";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { AuthProvidersManageScope, EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { localDocPathFromAppPath } from "@t3tools/shared/docsCloudLocal";
 import * as WebBrowser from "expo-web-browser";
+import { useGT } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,10 +13,9 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { mobileWebViewThemeColors } from "../../lib/htmlRenderTheme";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
-import { serverEnvironment } from "../../state/server";
+import { useEnvironmentScope } from "../../state/session";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { docsCloudNavigation, docsCloudUrl } from "./docsCloudNavigation";
-import { openSettings } from "../settings/settings-navigation";
 import { useDocsCloudBaseUrl } from "./useDocsCloudBaseUrl";
 import { useDocsCloudHost } from "./useDocsCloudHost";
 
@@ -32,10 +31,11 @@ type DocsCloudScreenProps = StaticScreenProps<{
 /**
  * Docs Cloud loads top-level here, so its own session cookie applies and the
  * first sign-in (email code) happens inside the page. The origin always comes
- * from the environment's MCP hub entry, never from the route.
+ * from the environment's `docs-cloud` MCP server in settings, never from the route.
  */
 export function DocsCloudScreen({ route }: DocsCloudScreenProps) {
   const navigation = useNavigation();
+  const gt = useGT();
   const insets = useSafeAreaInsets();
   const environmentId = EnvironmentId.make(route.params.environmentId);
   const baseUrl = useDocsCloudBaseUrl(environmentId);
@@ -50,7 +50,8 @@ export function DocsCloudScreen({ route }: DocsCloudScreenProps) {
     environmentId,
     threadId: route.params.threadId ? ThreadId.make(route.params.threadId) : null,
   });
-  const canConnect = useAtomValue(serverEnvironment.upsertMcpServer.permissionAtom(environmentId));
+  // Connecting saves an MCP server to settings.json, which needs providers authority.
+  const canConnect = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   // Docs Cloud reads `window.t3DocsTheme` on load and takes later changes as a
   // `t3-docs:theme` message posted from the page itself.
   const { themeId, themeAppearance, themeVariables, systemColorsActive } =
@@ -69,6 +70,7 @@ export function DocsCloudScreen({ route }: DocsCloudScreenProps) {
     };
     return `window.t3DocsTheme=${JSON.stringify(theme)};`;
   }, [themeId, themeAppearance, themeVariables, systemColorsActive]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes the app theme into the WebView page, outside React
   useEffect(() => {
     webView.current?.injectJavaScript(
       `${themeScript}window.postMessage(window.t3DocsTheme, location.origin);true;`,
@@ -85,7 +87,7 @@ export function DocsCloudScreen({ route }: DocsCloudScreenProps) {
         {currentUrl !== null && localDocPathFromAppPath(new URL(currentUrl).pathname) === null ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open in browser"
+            accessibilityLabel={gt`Open in browser`}
             hitSlop={8}
             onPress={() => void WebBrowser.openBrowserAsync(currentUrl)}
           >
@@ -94,7 +96,7 @@ export function DocsCloudScreen({ route }: DocsCloudScreenProps) {
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={gt`Close`}
           hitSlop={8}
           onPress={() => navigation.goBack()}
         >
@@ -104,22 +106,14 @@ export function DocsCloudScreen({ route }: DocsCloudScreenProps) {
       <View className="flex-1" style={{ paddingBottom: insets.bottom }}>
         {baseUrl === null || startUrl === null ? (
           <View className="m-6 gap-2">
-            <Text className="text-base font-semibold text-foreground">Connect Docs Cloud</Text>
+            <Text className="text-base font-semibold text-foreground">
+              {gt`Connect Docs Cloud`}
+            </Text>
             <Text className="text-sm text-foreground-muted">
               {canConnect
-                ? "Docs opens in Docs Cloud, with this project's markdown files beside your docs. Connect it in Settings, MCP servers, to read, edit and comment on them here."
-                : "Docs opens in Docs Cloud, which this environment has not connected. Ask its owner to connect it in Settings."}
+                ? gt`Docs opens in Docs Cloud, with this project's markdown files beside your docs. Connect it in Settings → UP Extensions in T3 Code on desktop or the web to read, edit and comment on them here.`
+                : gt`Docs opens in Docs Cloud, which this environment has not connected. Ask its owner to connect it in Settings.`}
             </Text>
-            {canConnect ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => openSettings(navigation, "SettingsMcpServers")}
-              >
-                <Text className="text-sm font-semibold text-primary">
-                  Open MCP servers settings
-                </Text>
-              </Pressable>
-            ) : null}
           </View>
         ) : (
           <WebView

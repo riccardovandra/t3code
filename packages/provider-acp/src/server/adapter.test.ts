@@ -32,8 +32,6 @@ describe("acpMcpContext", () => {
         },
       },
       { command: "/usr/bin/t3", entrypoint: undefined },
-      // Fork: hub servers depend on the sandbox; this policy has none.
-      {} as Parameters<typeof acpMcpContext>[2],
       true,
       undefined,
       undefined,
@@ -51,6 +49,49 @@ describe("acpMcpContext", () => {
       type: "http",
       url: `${endpoint}/up/notes`,
     });
+  });
+
+  it("turns on the Docs Cloud instructions only when a docs-cloud server is injected", () => {
+    const context = (servers: ReadonlyArray<string>) =>
+      acpMcpContext(
+        {
+          environmentId: EnvironmentId.make("environment"),
+          threadId: ThreadId.make("thread"),
+          providerSessionId: "session",
+          providerInstanceId: ProviderInstanceId.make("fx"),
+          endpoint: "http://127.0.0.1:3773/mcp",
+          authorizationHeader: "Bearer session",
+          browserToolsAvailable: false,
+          tools: {
+            servers: servers.map((name) => ({
+              name: McpServerName.make(name),
+              transport: {
+                type: "http",
+                url: `https://${name}.example.com/mcp`,
+                headers: [{ name: "Authorization", value: "Bearer dct", sensitive: true }],
+              },
+            })),
+            disabledSkills: [],
+            fingerprint: "",
+          },
+        },
+        { command: "/usr/bin/t3", entrypoint: undefined },
+        undefined,
+        undefined,
+        undefined,
+      );
+    expect(context(["docs-cloud"]).docsCloud).toBe(true);
+    // A bearer-only server reaches agents without HTTP MCP through the bridge.
+    expect(
+      context(["docs-cloud"]).servers.find((server) => server.name === "docs-cloud"),
+    ).toMatchObject({
+      command: "/usr/bin/t3",
+      env: expect.arrayContaining([
+        { name: "T3_ACP_MCP_ENDPOINT", value: "https://docs-cloud.example.com/mcp" },
+        { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer dct" },
+      ]),
+    });
+    expect(context(["notes"]).docsCloud).toBe(false);
   });
 });
 

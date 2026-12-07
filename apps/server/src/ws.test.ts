@@ -142,7 +142,6 @@ import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolve
 import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
-import * as SkillLibrary from "./skills/SkillLibrary.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
@@ -196,10 +195,7 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { projectIdentitiesDigest } from "./orchestration-v2/ShellStream.ts";
 import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.ts";
 import * as SqlitePersistence from "./persistence/Sqlite.ts";
-import * as McpServerOAuth from "./mcpHub/McpServerOAuth.ts";
-import * as McpServerRegistry from "./mcpHub/McpServerRegistry.ts";
-import * as McpUpstreamClients from "./mcpHub/McpUpstreamClients.ts";
-import * as SkillSources from "./skills/SkillSources.ts";
+import * as ConfiguredMcpClients from "./mcp/ConfiguredMcpClients.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as ProjectEnrichment from "./project/ProjectEnrichmentService.ts";
 import * as ProjectService from "./project/ProjectService.ts";
@@ -1464,10 +1460,7 @@ it.effect("shell snapshots omit idle children and older settled threads only on 
 
 // Build the production RPC layer; unrelated capabilities fail if this test calls them.
 const layerUnusedConfigRpcServices = Layer.mergeAll(
-  Layer.mock(McpServerOAuth.McpServerOAuth)({}),
-  Layer.mock(McpServerRegistry.McpServerRegistry)({}),
-  Layer.mock(McpUpstreamClients.McpUpstreamClients)({}),
-  Layer.mock(SkillSources.SkillSources)({}),
+  Layer.mock(ConfiguredMcpClients.ConfiguredMcpClients)({}),
   Layer.succeed(BuiltInDrivers.SourceControlDrivers, []),
   Layer.mock(DocumentText.DocumentText)({}),
   Layer.mock(ServerSecretStore.ServerSecretStore)({}),
@@ -1536,7 +1529,6 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Workflows.layerDisabled,
   Layer.mock(WorkflowRuntime.WorkflowDefinitions)({}),
   Layer.mock(SecretRequests.SecretRequests)({}),
-  Layer.mock(SkillLibrary.SkillLibrary)({}),
   Layer.mock(FeedbackStore.FeedbackStore)({}),
   Layer.mock(SecretResolver.SecretResolver)({}),
   Layer.mock(GuestShareService.GuestShareService)({}),

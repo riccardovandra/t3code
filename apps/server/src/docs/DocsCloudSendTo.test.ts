@@ -1,30 +1,29 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { McpServerEntry, McpServerId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import * as McpServerRegistry from "../mcpHub/McpServerRegistry.ts";
-import * as McpUpstreamClients from "../mcpHub/McpUpstreamClients.ts";
+import * as ConfiguredMcpClients from "../mcp/ConfiguredMcpClients.ts";
 import * as DocsCloudSendTo from "./DocsCloudSendTo.ts";
 
-const docsCloudServer = {
-  id: "server-docs-cloud",
-  name: "docs-cloud",
-  enabled: true,
-  transport: { type: "http", url: "https://docs.example.test/mcp" },
-  auth: { type: "header", header: "Authorization" },
-} as unknown as McpServerEntry;
+type Server = ConfiguredMcpClients.ConfiguredMcpServer;
 
-const notionServer = (overrides: Partial<Record<string, unknown>> = {}) =>
-  ({
-    id: "server-notion",
-    name: "Work wiki",
-    enabled: true,
-    transport: { type: "http", url: "https://mcp.notion.com/mcp" },
-    auth: { type: "oauth" },
-    ...overrides,
-  }) as unknown as McpServerEntry;
+const docsCloudServer: Server = {
+  name: "docs-cloud" as Server["name"],
+  enabled: true,
+  transport: {
+    type: "http",
+    url: "https://docs.example.test/mcp",
+    headers: [{ name: "Authorization", value: "Bearer dct_good", sensitive: true }],
+  },
+};
+
+const notionServer = (overrides: Partial<Server> = {}): Server => ({
+  name: "work-wiki" as Server["name"],
+  enabled: true,
+  transport: { type: "http", url: "https://mcp.notion.com/mcp", headers: [] },
+  ...overrides,
+});
 
 /** Answers the two Docs Cloud routes the service reads, recording what it asked for. */
 const makeDocsCloud = () => {
@@ -55,65 +54,64 @@ const makeHub = (
   options: {
     tools?: Array<string>;
     reply?: unknown;
-    openError?: McpUpstreamClients.McpUpstreamError["reason"];
+    openError?: ConfiguredMcpClients.ConfiguredMcpError["reason"];
   } = {},
 ) => {
   const calls: Array<{ method: string; params: unknown }> = [];
-  const opened: Array<McpServerId> = [];
-  const service = McpUpstreamClients.McpUpstreamClients.of({
-    open: (id) =>
-      options.openError
-        ? Effect.fail(
-            new McpUpstreamClients.McpUpstreamError({ serverId: id, reason: options.openError }),
-          )
-        : Effect.sync(() => {
-            opened.push(id);
-            return {
-              capabilities: { tools: {} },
-              serverInfo: undefined,
-              instructions: undefined,
-              request: (method, params) =>
-                Effect.sync(() => {
-                  calls.push({ method, params });
-                  if (method === "tools/list") {
-                    return {
-                      tools: (options.tools ?? ["notion-search", "notion-create-pages"]).map(
-                        (name) => ({ name, inputSchema: { type: "object" } }),
-                      ),
-                    };
+  const opened: Array<string> = [];
+  const open = (name: string) =>
+    options.openError
+      ? Effect.fail(
+          new ConfiguredMcpClients.ConfiguredMcpError({ server: name, reason: options.openError }),
+        )
+      : Effect.sync(() => {
+          opened.push(name);
+          return {
+            capabilities: { tools: {} },
+            serverInfo: undefined,
+            instructions: undefined,
+            request: (method: string, params: Record<string, unknown> | undefined) =>
+              Effect.sync(() => {
+                calls.push({ method, params });
+                if (method === "tools/list") {
+                  return {
+                    tools: (options.tools ?? ["notion-search", "notion-create-pages"]).map(
+                      (name) => ({ name, inputSchema: { type: "object" } }),
+                    ),
+                  };
+                }
+                return (
+                  (options.reply as Record<string, unknown> | undefined) ?? {
+                    content: [
+                      {
+                        type: "text",
+                        text: '{"pages":[{"id":"p1","url":"https://www.notion.so/Launch-Plan-p1"}]}',
+                      },
+                    ],
                   }
-                  return (
-                    (options.reply as Record<string, unknown> | undefined) ?? {
-                      content: [
-                        {
-                          type: "text",
-                          text: '{"pages":[{"id":"p1","url":"https://www.notion.so/Launch-Plan-p1"}]}',
-                        },
-                      ],
-                    }
-                  );
-                }),
-            };
-          }),
-  });
-  return { calls, opened, layer: Layer.succeed(McpUpstreamClients.McpUpstreamClients, service) };
+                );
+              }),
+          };
+        });
+  return {
+    calls,
+    opened,
+    layer: (servers: ReadonlyArray<Server>) =>
+      Layer.succeed(
+        ConfiguredMcpClients.ConfiguredMcpClients,
+        ConfiguredMcpClients.ConfiguredMcpClients.of({ servers: Effect.succeed(servers), open }),
+      ),
+  };
 };
 
 const makeLayer = (input: {
-  servers: Array<McpServerEntry>;
+  servers: Array<Server>;
   hub: ReturnType<typeof makeHub>;
   docsCloud: ReturnType<typeof makeDocsCloud>;
 }) =>
   DocsCloudSendTo.layer.pipe(
-    Layer.provide(input.hub.layer),
+    Layer.provide(input.hub.layer(input.servers)),
     Layer.provide(Layer.succeed(HttpClient.HttpClient, input.docsCloud.client)),
-    Layer.provide(
-      Layer.mock(McpServerRegistry.McpServerRegistry)({
-        list: Effect.succeed({ servers: input.servers }),
-        credentials: () =>
-          Effect.succeed({ headers: { Authorization: "Bearer dct_good" }, env: {} }),
-      }),
-    ),
   );
 
 const send = Effect.flatMap(DocsCloudSendTo.DocsCloudSendTo, (service) =>
@@ -134,7 +132,7 @@ describe("DocsCloudSendTo", () => {
         "Bearer dct_good /api/docs/doc-1",
         "Bearer dct_good /api/docs/doc-1/export.md",
       ]);
-      assert.deepStrictEqual(hub.opened, ["server-notion"]);
+      assert.deepStrictEqual(hub.opened, ["work-wiki"]);
       assert.deepStrictEqual(hub.calls[1], {
         method: "tools/call",
         params: {
@@ -160,7 +158,7 @@ describe("DocsCloudSendTo", () => {
     return Effect.gen(function* () {
       const error = yield* Effect.flip(send);
       assert.strictEqual(error._tag, "DocsCloudSendToError");
-      assert.strictEqual(error.message, "Connect Notion in Settings → MCP Servers.");
+      assert.strictEqual(error.message, "Connect Notion in Settings → Tools.");
       assert.deepStrictEqual(docsCloud.requests, []);
     }).pipe(
       Effect.provide(
@@ -198,7 +196,7 @@ describe("DocsCloudSendTo", () => {
     }),
   );
 
-  it.effect("fails as Docs Cloud not set up when its hub entry is missing", () => {
+  it.effect("fails as Docs Cloud not set up when its settings server is missing", () => {
     const hub = makeHub();
     return Effect.gen(function* () {
       const error = yield* Effect.flip(send);
@@ -213,7 +211,10 @@ describe("DocsCloudSendTo", () => {
     assert.isTrue(DocsCloudSendTo.isNotionServer(notionServer()));
     assert.isTrue(
       DocsCloudSendTo.isNotionServer(
-        notionServer({ name: "notion", transport: { type: "stdio", command: "npx", args: [] } }),
+        notionServer({
+          name: "notion" as Server["name"],
+          transport: { type: "stdio", command: "npx", args: [], env: [] },
+        }),
       ),
     );
     assert.isFalse(DocsCloudSendTo.isNotionServer(docsCloudServer));

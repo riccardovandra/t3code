@@ -89,22 +89,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.docsDeleteComment]: AuthOrchestrationOperateScope,
   [WS_METHODS.docsCloudImport]: AuthOrchestrationOperateScope,
   [WS_METHODS.docsCloudSendTo]: AuthOrchestrationOperateScope,
-  // Comms writes act as the user in Slack or Gmail through the hub's credentials.
+  // Comms writes act as the user in Slack or Gmail through their MCP servers' credentials.
   [WS_METHODS.commsSend]: AuthOrchestrationOperateScope,
   [WS_METHODS.commsSaveDraft]: AuthOrchestrationOperateScope,
   [WS_METHODS.commsMarkRead]: AuthOrchestrationOperateScope,
-  // Skills from a source may carry scripts every agent on the environment can
-  // run, the same reach as adding an MCP server.
-  [WS_METHODS.skillsInstall]: AuthProvidersManageScope,
-  [WS_METHODS.skillsUpdate]: AuthProvidersManageScope,
-  [WS_METHODS.skillsRemove]: AuthProvidersManageScope,
-  [WS_METHODS.skillsImport]: AuthProvidersManageScope,
-  // Restore puts a skill's scripts back where every agent can run them.
-  [WS_METHODS.skillsTrashRestore]: AuthProvidersManageScope,
-  [WS_METHODS.skillsTrashDelete]: AuthProvidersManageScope,
-  // Fork: a saved source is what the library offers to install from.
-  [WS_METHODS.skillSourcesUpsert]: AuthProvidersManageScope,
-  [WS_METHODS.skillSourcesRemove]: AuthProvidersManageScope,
 
   // Starts an agent session on this environment that can read its logs and database.
   [WS_METHODS.serverPrepareTriage]: AuthOrchestrationOperateScope,
@@ -122,14 +110,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.workflowsSaveDefinition]: AuthTerminalOperateScope,
   [WS_METHODS.workflowsDeleteDefinition]: AuthTerminalOperateScope,
 
-  // A stdio server is a command this environment runs, so changing the list is admin work.
-  [WS_METHODS.mcpServersUpsert]: AuthSettingsWriteScope,
-  [WS_METHODS.mcpServersRemove]: AuthSettingsWriteScope,
-  [WS_METHODS.mcpServersSetEnabled]: AuthSettingsWriteScope,
   [WS_METHODS.projectsSetEnvVariables]: AuthFilesystemWriteScope,
   [WS_METHODS.terminalRunCommand]: AuthTerminalOperateScope,
-  [WS_METHODS.mcpServersStartSignIn]: AuthSettingsWriteScope,
-  [WS_METHODS.mcpServersSignOut]: AuthSettingsWriteScope,
   // Force stop kills agent processes, as Stop on a terminal does.
   [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: AuthOrchestrationOperateScope,
   // A guest link hands thread access to someone outside, like a pairing link.

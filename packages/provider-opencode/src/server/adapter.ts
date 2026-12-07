@@ -62,7 +62,6 @@ import { brokenVersionDetail } from "@t3tools/provider-core/server/compatibility
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import { mcpToolPresentation } from "@t3tools/provider-core/server/mcpToolPresentation";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import {
   structuralProtocolMethod,
@@ -1160,7 +1159,7 @@ export const makeOpenCodeAdapterV2 = Effect.fn("makeOpenCodeAdapterV2")(function
         const hasT3Mcp = mcpSession !== undefined && !connection.external;
         const orchestrationSystemPrompt = t3OrchestrationSystemPrompt(
           hasT3Mcp,
-          hasDocsCloud(McpProviderSession.upstreamServersFor(mcpSession, input.runtimePolicy)),
+          hasDocsCloud(connection.external ? [] : (mcpSession?.tools?.servers ?? [])),
           mcpSession?.capabilities?.has("device") === true,
         );
         if (hasT3Mcp) {
@@ -1174,30 +1173,6 @@ export const makeOpenCodeAdapterV2 = Effect.fn("makeOpenCodeAdapterV2")(function
                 oauth: false,
               },
             }),
-          );
-          // Each 1.x session runs its own OpenCode server, so plain names cannot collide.
-          yield* Effect.forEach(
-            McpProviderSession.upstreamServersFor(mcpSession, input.runtimePolicy),
-            (server) =>
-              OpenCodeRuntime.runOpenCodeSdk("mcp.add", () =>
-                client.mcp.add({
-                  name: server.name,
-                  config: {
-                    type: "remote",
-                    url: server.endpoint,
-                    headers: { Authorization: mcpSession.authorizationHeader },
-                    oauth: false,
-                  },
-                }),
-              ).pipe(
-                Effect.catch((cause) =>
-                  Effect.logWarning("Could not add a configured MCP server to OpenCode.", {
-                    server: server.name,
-                    cause,
-                  }),
-                ),
-              ),
-            { discard: true },
           );
         }
         // A server T3 starts serves this session alone. An external one shares

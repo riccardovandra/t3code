@@ -60,6 +60,7 @@ import * as Persistence from "../platform/persistence.ts";
 import { runCachePersistence } from "./cachePersistence.ts";
 import { persistQuery, type QueryPersistence } from "./queryPersistence.ts";
 import { workflowRunRefreshKey } from "../workflows.ts";
+import { docsCloudBaseUrl } from "../docsCloud.ts";
 import {
   currentSession,
   isRpcClientError,
@@ -1545,6 +1546,14 @@ export function createServerEnvironmentAtoms<R, E>(
       return `${get(mcpGatewayRevision(environmentId))}\n${addresses}`;
     }),
   );
+  // Fork: UP Docs' origin, null when it is off, undefined until settings load. Its own atom so
+  // chat messages that link docs re-render only when the origin changes.
+  const docsCloudSetupAtom = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make((get) => {
+      const settings = get(settingsValueAtom(environmentId));
+      return settings === null ? undefined : docsCloudBaseUrl(settings.mcpServers);
+    }).pipe(Atom.withLabel(`environment-data:server:docs-cloud-setup:${environmentId}`)),
+  );
   const bumpMcpGateway = (registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
     Effect.sync(() => bumpMcpGatewayRevision(registry, environmentId));
   const welcomeStateFamily = Atom.family((environmentId: EnvironmentId) =>
@@ -1669,6 +1678,7 @@ export function createServerEnvironmentAtoms<R, E>(
     }),
     updateStateAtom,
     settingsValueAtom,
+    docsCloudSetupAtom,
     hiddenThreadTagsAtom,
     usageModelFilterAtom,
     providersValueAtom,
@@ -1889,10 +1899,6 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
     }),
-    mcpServersLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
-      label: "environment-data:server:mcp-servers:live",
-      tag: WS_METHODS.mcpServersSubscribe,
-    }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
     // allow the server to reuse a recent superset scan; explicit Refresh forces a fresh scan.
@@ -2069,84 +2075,6 @@ export function createServerEnvironmentAtoms<R, E>(
           ]),
       },
     }),
-    // Skills installed from a source: read-only facts about the skill folders
-    // the agents report, and the installs that change them.
-    inspectSkills: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:skills:inspect",
-      tag: WS_METHODS.skillsInspect,
-      staleTimeMs: 30_000,
-      idleTtlMs: 5 * 60_000,
-    }),
-    previewSkills: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skills:preview",
-      tag: WS_METHODS.skillsPreview,
-    }),
-    installSkills: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skills:install",
-      tag: WS_METHODS.skillsInstall,
-      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
-    }),
-    updateSkill: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skills:update",
-      tag: WS_METHODS.skillsUpdate,
-      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
-    }),
-    removeSkill: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skills:remove",
-      tag: WS_METHODS.skillsRemove,
-      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
-    }),
-    // Fork: Remove moves skills into the environment's trash.
-    listSkillTrash: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:skills:trash",
-      tag: WS_METHODS.skillsTrashList,
-      staleTimeMs: 30_000,
-      idleTtlMs: 5 * 60_000,
-    }),
-    restoreSkill: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skills:restore",
-      tag: WS_METHODS.skillsTrashRestore,
-      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
-    }),
-    deleteSkillFromTrash: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skills:delete-from-trash",
-      tag: WS_METHODS.skillsTrashDelete,
-      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
-    }),
-    exportSkill: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skills:export",
-      tag: WS_METHODS.skillsExport,
-    }),
-    importSkill: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skills:import",
-      tag: WS_METHODS.skillsImport,
-      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
-    }),
-    // Fork: saved skill sources and the library previewed from them.
-    listSkillSources: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:skill-sources:list",
-      tag: WS_METHODS.skillSourcesList,
-      staleTimeMs: 60_000,
-      idleTtlMs: 5 * 60_000,
-    }),
-    upsertSkillSource: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skill-sources:upsert",
-      tag: WS_METHODS.skillSourcesUpsert,
-      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
-    }),
-    removeSkillSource: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skill-sources:remove",
-      tag: WS_METHODS.skillSourcesRemove,
-      concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
-    }),
-    // A preview fetches the source, so the server caches it too; a refresh
-    // runs as a command with `refresh`, then the query reads the new cache.
-    listSkillLibrary: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:skill-library:list",
-      tag: WS_METHODS.skillLibraryList,
-      staleTimeMs: 10 * 60_000,
-      idleTtlMs: 30 * 60_000,
-    }),
     // Fork: release-mirror servers answer for their own mirror, which publishes nothing to npm.
     releaseMirrorPublished: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:release-mirror-published",
@@ -2154,10 +2082,6 @@ export function createServerEnvironmentAtoms<R, E>(
       staleTimeMs: 5 * 60_000,
       refreshIntervalMs: 5 * 60_000,
       isFinal: (published) => published,
-    }),
-    refreshSkillLibrary: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:skill-library:refresh",
-      tag: WS_METHODS.skillLibraryList,
     }),
     updateProvider: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:update-provider",
@@ -2337,36 +2261,6 @@ export function createServerEnvironmentAtoms<R, E>(
     rotateScheduledTaskWebhookToken: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:rotate-webhook-token",
       tag: WS_METHODS.scheduledTasksRotateWebhookToken,
-      scheduler: configScheduler,
-      concurrency: configConcurrency,
-    }),
-    upsertMcpServer: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:mcp-server:upsert",
-      tag: WS_METHODS.mcpServersUpsert,
-      scheduler: configScheduler,
-      concurrency: configConcurrency,
-    }),
-    setMcpServerEnabled: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:mcp-server:set-enabled",
-      tag: WS_METHODS.mcpServersSetEnabled,
-      scheduler: configScheduler,
-      concurrency: configConcurrency,
-    }),
-    removeMcpServer: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:mcp-server:remove",
-      tag: WS_METHODS.mcpServersRemove,
-      scheduler: configScheduler,
-      concurrency: configConcurrency,
-    }),
-    // Off the config lane: discovery and client registration wait on the
-    // server's authorization server, which must not stall settings edits.
-    startMcpServerSignIn: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:mcp-server:start-sign-in",
-      tag: WS_METHODS.mcpServersStartSignIn,
-    }),
-    signOutMcpServer: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:mcp-server:sign-out",
-      tag: WS_METHODS.mcpServersSignOut,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),

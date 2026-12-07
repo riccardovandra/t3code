@@ -1,18 +1,17 @@
-/** Whether this environment's MCP hub connects agents to Docs Cloud. */
-import type { McpServerListResult } from "@t3tools/contracts";
+/** Whether settings.json connects this environment's agents to Docs Cloud. */
+import type { ServerSettings } from "@t3tools/contracts";
 import { DOCS_CLOUD_MCP_SERVER_NAME } from "@t3tools/provider-core/server/orchestrationInstructions";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
-import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
-import * as McpServerRegistry from "../mcpHub/McpServerRegistry.ts";
+import * as ServerSettingsService from "../serverSettings.ts";
 
-/** Matches the servers provider sessions get: enabled hub entries, by name. */
-const docsCloudConnected = ({ servers }: McpServerListResult): boolean =>
-  servers.some((server) => server.enabled && server.name === DOCS_CLOUD_MCP_SERVER_NAME);
+/** Matches the servers provider sessions get: an enabled server, by name. */
+const docsCloudConnected = (settings: ServerSettings): boolean =>
+  settings.mcpServers[DOCS_CLOUD_MCP_SERVER_NAME]?.enabled === true;
 
 export class DocsCloudConnection extends Context.Service<
   DocsCloudConnection,
@@ -23,18 +22,19 @@ export class DocsCloudConnection extends Context.Service<
 >()("t3/docs/DocsCloudConnection") {}
 
 const make = Effect.gen(function* () {
-  const registry = yield* McpServerRegistry.McpServerRegistry;
-  let connected = yield* registry.list.pipe(
+  const settings = yield* ServerSettingsService.ServerSettingsService;
+  // Subscribed before the first read, so a change between the two is not lost.
+  const updates = yield* settings.subscribeChanges;
+  let connected = yield* settings.getSettings.pipe(
     Effect.map(docsCloudConnected),
     Effect.catch((cause) =>
-      Effect.logWarning("Could not read configured MCP servers for Docs Cloud.", { cause }).pipe(
+      Effect.logWarning("Could not read settings for Docs Cloud.", { cause }).pipe(
         Effect.as(false),
       ),
     ),
   );
   const changed = yield* PubSub.unbounded<boolean>();
-  yield* registry.subscribeList.pipe(
-    Stream.retry(Schedule.spaced("5 seconds")),
+  yield* updates.pipe(
     Stream.map(docsCloudConnected),
     Stream.runForEach((next) => {
       if (next === connected) return Effect.void;

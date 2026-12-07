@@ -1,5 +1,5 @@
 /**
- * Comms over korotovsky's slack-mcp-server (1.3.x), the hub's Slack server.
+ * Comms over korotovsky's slack-mcp-server (1.3.x), run as an MCP server from settings.json.
  * Its tools answer in CSV; see `slackCsv.ts` and the fixtures beside the tests.
  *
  * @module comms/slackSource
@@ -18,7 +18,7 @@ import { callToolText, type CommsSourceAdapterFactory, listToolNames } from "./s
 
 const SLACK_SEND_TOOL = "conversations_add_message";
 export const SLACK_SEND_DISABLED =
-  "Sending is off for this Slack connection. Set SLACK_MCP_ADD_MESSAGE_TOOL=true in Settings → MCP servers.";
+  "Sending is off for this Slack connection. Set SLACK_MCP_ADD_MESSAGE_TOOL=true in Settings → Tools.";
 
 const CHANNEL_LIMIT = 999;
 // Listed apart: a workspace with ~1000 channels would push every DM past the limit.

@@ -18,7 +18,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import type * as McpUpstreamClients from "../mcpHub/McpUpstreamClients.ts";
+import type * as ConfiguredMcpClients from "../mcp/ConfiguredMcpClients.ts";
 
 export interface CommsSourceAdapter {
   readonly conversations: (
@@ -45,13 +45,13 @@ export interface CommsSourceCache {
 }
 
 export type CommsSourceAdapterFactory = (
-  session: McpUpstreamClients.McpUpstreamSession,
+  session: ConfiguredMcpClients.ConfiguredMcpSession,
   cache: CommsSourceCache,
   /** The account a multi-account server reads for this source, such as a Google address. */
   account: string | undefined,
 ) => CommsSourceAdapter;
 
-export const commsUpstreamError = (error: McpUpstreamClients.McpUpstreamError): CommsError => {
+export const commsUpstreamError = (error: ConfiguredMcpClients.ConfiguredMcpError): CommsError => {
   switch (error.reason) {
     case "not_found":
     case "disabled":
@@ -65,7 +65,7 @@ export const commsUpstreamError = (error: McpUpstreamClients.McpUpstreamError): 
   }
 };
 
-const upstreamDetail = (error: McpUpstreamClients.McpUpstreamError): string => {
+const upstreamDetail = (error: ConfiguredMcpClients.ConfiguredMcpError): string => {
   const cause = error.cause;
   return cause instanceof Error ? cause.message.slice(0, 300) : error.message;
 };
@@ -85,7 +85,7 @@ const decodeToolResult = Schema.decodeUnknownEffect(ToolResult);
 const unexpected = (detail: string) => () => new CommsError({ reason: "upstream_error", detail });
 
 export const listToolNames = (
-  session: McpUpstreamClients.McpUpstreamSession,
+  session: ConfiguredMcpClients.ConfiguredMcpSession,
 ): Effect.Effect<ReadonlySet<string>, CommsError> =>
   session.request("tools/list", {}).pipe(
     Effect.mapError(commsUpstreamError),
@@ -97,7 +97,7 @@ export const listToolNames = (
 
 /** A tool's text output. A tool-level error fails with its text as the detail. */
 export const callToolText = (
-  session: McpUpstreamClients.McpUpstreamSession,
+  session: ConfiguredMcpClients.ConfiguredMcpSession,
   name: string,
   args: Record<string, unknown>,
 ): Effect.Effect<string, CommsError> =>

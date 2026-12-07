@@ -8,6 +8,7 @@ import { toolOutputImages } from "@t3tools/shared/toolOutput";
 import {
   CheckpointId,
   EnvironmentId,
+  McpServerName,
   MessageId,
   NodeId,
   type OrchestrationV2ProviderTurn,
@@ -924,6 +925,20 @@ describe("CursorAdapterV2", () => {
           authorizationHeader: "Bearer synthetic-cursor-token",
           browserToolsAvailable: true,
           capabilities: new Set(device ? ["device"] : []),
+          tools: {
+            servers: [
+              {
+                name: McpServerName.make("docs-cloud"),
+                transport: {
+                  type: "http",
+                  url: "http://127.0.0.1:43123/mcp/up/docs-cloud",
+                  headers: [],
+                },
+              },
+            ],
+            disabledSkills: [],
+            fingerprint: "docs-cloud",
+          },
         });
       const modelSelection = { instanceId, model: "composer-2.5" };
       const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
@@ -1122,6 +1137,8 @@ describe("CursorAdapterV2", () => {
         told(true, true, true),
         "compaction drops what the conversation was told",
       );
+      // The session injects a docs-cloud server, so the Docs section points at Docs Cloud.
+      assert.include(sentMessages.at(-1)!, "Docs live in Docs Cloud");
       yield* setDeviceAccess(false);
       assert.deepEqual(yield* send(), told(false, false, false));
       yield* setDeviceAccess(true);
@@ -2877,12 +2894,7 @@ describe("CursorAdapterV2", () => {
       browserToolsAvailable: true,
     };
 
-    const runtimePolicy = {
-      runtimeMode: "full-access",
-      interactionMode: "default",
-      cwd: "/workspace",
-    } as const;
-    assert.deepEqual(cursorMcpServers(mcpSession, runtimePolicy), {
+    assert.deepEqual(cursorMcpServers(mcpSession), {
       "t3-code": {
         type: "http",
         url: "http://127.0.0.1:43123/mcp",
@@ -2898,7 +2910,11 @@ describe("CursorAdapterV2", () => {
         instanceId: ProviderInstanceId.make("cursor"),
         model: "composer-2.5",
       },
-      runtimePolicy,
+      runtimePolicy: {
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        cwd: "/workspace",
+      },
       threadId,
       platform: "linux",
     });
@@ -2908,44 +2924,9 @@ describe("CursorAdapterV2", () => {
     );
     assert.notInclude(
       JSON.stringify(
-        CursorAgentSdk.loggedCursorSendOptions({
-          mcpServers: cursorMcpServers(mcpSession, runtimePolicy)!,
-        }),
+        CursorAgentSdk.loggedCursorSendOptions({ mcpServers: cursorMcpServers(mcpSession)! }),
       ),
       "secret-cursor-mcp-token",
-    );
-  });
-
-  it("adds configured MCP servers with the thread credential, except in a read-only sandbox", () => {
-    const mcpSession = {
-      environmentId: EnvironmentId.make("environment-cursor-upstream"),
-      threadId: ThreadId.make("thread-cursor-upstream"),
-      providerSessionId: "mcp-session-cursor-upstream",
-      providerInstanceId: ProviderInstanceId.make("cursor"),
-      endpoint: "http://127.0.0.1:43123/mcp",
-      authorizationHeader: "Bearer thread-token",
-      browserToolsAvailable: true,
-      upstreamServers: [
-        { name: "notion", endpoint: "http://127.0.0.1:43123/mcp/upstream/server-notion" },
-      ],
-    };
-    const runtimePolicy = {
-      runtimeMode: "full-access",
-      interactionMode: "default",
-      cwd: null,
-    } as const;
-
-    assert.deepEqual(cursorMcpServers(mcpSession, runtimePolicy)?.notion, {
-      type: "http",
-      url: "http://127.0.0.1:43123/mcp/upstream/server-notion",
-      headers: { Authorization: "Bearer thread-token" },
-    });
-    assert.deepEqual(
-      Object.keys(
-        cursorMcpServers(mcpSession, { ...runtimePolicy, sandboxPolicy: { type: "readOnly" } }) ??
-          {},
-      ),
-      ["t3-code"],
     );
   });
 
@@ -3079,13 +3060,13 @@ describe("CursorAdapterV2", () => {
           authorizationHeader: "Bearer synthetic-cursor-token",
           browserToolsAvailable: false,
         });
+        const t3Servers = cursorMcpServers(yield* mcpSessions.read(threadId));
         const modelSelection = { instanceId, model: "composer-2.5" };
         const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
           cwd,
         });
-        const t3Servers = cursorMcpServers(yield* mcpSessions.read(threadId), runtimePolicy);
         let openedWith: CursorAgentSdk.CursorAgentSdkOpenInput["options"] | undefined;
         const sentWith: Array<Record<string, unknown> | undefined> = [];
         const adapter = yield* makeCursorAdapterV2({
