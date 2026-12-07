@@ -1435,6 +1435,8 @@ export const TimelineEntry = memo(function TimelineEntry(props: { readonly row: 
       return <HtmlRenderEntry entry={entry} />;
     case "mcp-app":
       return <McpAppEntry entry={entry} />;
+    case "docs-cloud":
+      return null;
   }
 });
 

@@ -2808,6 +2808,7 @@ export function buildThreadFeed(
         createdAt,
         runId: item.runId,
         doc,
+        historyEndOrdinal: item.ordinal,
       };
       projectedEntriesCache.set(row, { attemptId, locale, entries: [entry] });
       entries.push(entry);
