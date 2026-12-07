@@ -43,6 +43,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpClientOAuth from "./McpClientOAuth.ts";
 import { expandEnvironmentReferences } from "./mcpEnvironmentReferences.ts";
+import { parseCredentialDestination } from "./mcpUpstreamDestination.ts";
 
 const FAILURE_MESSAGES = {
   not_found: "That MCP server is not in Settings → Tools.",
@@ -136,7 +137,9 @@ const signedInFetch =
     const response = await send(token);
     if (response.status !== 401) return response;
     const next = await Effect.runPromise(oauth.accessToken(server, token));
-    return next === undefined || next === token ? response : send(next);
+    if (next === undefined || next === token) return response;
+    await response.body?.cancel().catch(() => undefined);
+    return send(next);
   };
 
 const make = Effect.gen(function* () {
@@ -180,7 +183,10 @@ const make = Effect.gen(function* () {
       transport.type === "http"
         ? new StreamableHTTPClientTransport(new URL(transport.url), {
             requestInit: { headers: mcpServerVariableRecord(transport.headers) },
-            ...(Option.isSome(oauth) ? { fetch: signedInFetch(oauth.value, server) } : {}),
+            // A sign-in goes only where the gateway would send it: HTTPS, or HTTP to this machine.
+            ...(Option.isSome(oauth) && parseCredentialDestination(transport.url) !== undefined
+              ? { fetch: signedInFetch(oauth.value, server) }
+              : {}),
           })
         : new StdioClientTransport({
             command: transport.command,

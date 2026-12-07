@@ -325,7 +325,7 @@ const discoverTokenEndpoint = Effect.fn("McpHubMigration.discoverTokenEndpoint")
   let unreachable = false;
   const fetchFn: typeof fetch = (input, init) =>
     // @effect-diagnostics-next-line globalFetch:off - the MCP SDK's discovery takes a fetch function.
-    fetch(input, init).catch((cause: unknown) => {
+    fetch(input, { ...init, redirect: "manual" }).catch((cause: unknown) => {
       unreachable = true;
       throw cause;
     });
@@ -343,6 +343,11 @@ const discoverTokenEndpoint = Effect.fn("McpHubMigration.discoverTokenEndpoint")
     return yield* new DiscoveryUnavailable({ cause: "unreachable" });
   }
   const issuer = parseCredentialDestination(info.authorizationServerUrl);
+  // As McpClientOAuth reads RFC 8414 §3.3: the metadata must name the issuer it was fetched for.
+  const named = metadata?.issuer.replace(/\/$/, "");
+  if (named !== undefined && named !== info.authorizationServerUrl.replace(/\/$/, "")) {
+    return undefined;
+  }
   const tokenEndpoint =
     metadata === undefined ? undefined : parseCredentialDestination(metadata.token_endpoint);
   if (issuer === undefined || tokenEndpoint === undefined) return undefined;
@@ -368,6 +373,7 @@ export const carryGrant = Effect.fn("McpHubMigration.carryGrant")(function* (ser
     return "not-carried" as const;
   }
   const url = server.transport.url;
+  if (parseCredentialDestination(url) === undefined) return "not-carried" as const;
   // The user may have changed the server since; a grant only fits the address it was issued for.
   const configured = (yield* settings.getSettings).mcpServers[server.name];
   if (configured?.transport.type !== "http" || configured.transport.url !== url) {
@@ -432,7 +438,6 @@ export const carryGrant = Effect.fn("McpHubMigration.carryGrant")(function* (ser
   if (current?.transport.type !== "http" || current.transport.url !== url) {
     return "not-carried" as const;
   }
-  if (Option.isSome(yield* secrets.get(key))) return "carried" as const;
   // A grant McpClientOAuth would refuse to use is no sign-in at all.
   if (
     !McpClientOAuth.grantMatches({ name: server.name, transport: current.transport }, candidate)
@@ -440,8 +445,13 @@ export const carryGrant = Effect.fn("McpHubMigration.carryGrant")(function* (ser
     return "not-carried" as const;
   }
   const grant = yield* encodeGrant(candidate);
-  yield* secrets.set(key, new TextEncoder().encode(grant));
-  return "carried" as const;
+  // Create, not set: a sign-in through T3 during discovery is newer and wins.
+  return yield* secrets.create(key, new TextEncoder().encode(grant)).pipe(
+    Effect.as("carried" as const),
+    Effect.catchIf(ServerSecretStore.isSecretAlreadyExistsError, () =>
+      Effect.succeed("carried" as const),
+    ),
+  );
 });
 
 /** Settles every pending grant it can; returns the marker as it now stands. */

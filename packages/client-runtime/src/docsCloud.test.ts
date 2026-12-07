@@ -140,6 +140,14 @@ describe("docsCloudSettingsPatch", () => {
       ok: false,
       error: "token",
     });
+    // The saved token stays with the origin it was saved for.
+    expect(
+      docsCloudSettingsPatch({
+        baseUrl: "https://other.example.com",
+        token: "",
+        existing: server(),
+      }),
+    ).toEqual({ ok: false, error: "token" });
   });
 
   it("disconnects by removing the server", () => {
