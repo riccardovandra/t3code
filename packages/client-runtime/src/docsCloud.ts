@@ -70,17 +70,15 @@ export function docsCloudSettingsPatch(input: {
   const baseUrl = docsCloudOrigin(input.baseUrl);
   if (baseUrl === null) return { ok: false, error: "url" };
   const token = input.token.trim().replace(/^bearer\s+/i, "");
+  // Saved headers, the token among them, only go back to the origin they were saved for.
   const existingHeaders =
-    input.existing?.transport.type === "http" ? input.existing.transport.headers : [];
-  // A saved token only goes back to the origin it was saved for.
-  const sameOrigin =
     input.existing?.transport.type === "http" &&
-    docsCloudOrigin(input.existing.transport.url) === baseUrl;
-  const storedToken = sameOrigin
-    ? existingHeaders
-        .filter(isAuthorization)
-        .find((header) => header.valueRedacted === true || header.value !== "")
-    : undefined;
+    docsCloudOrigin(input.existing.transport.url) === baseUrl
+      ? input.existing.transport.headers
+      : [];
+  const storedToken = existingHeaders
+    .filter(isAuthorization)
+    .find((header) => header.valueRedacted === true || header.value !== "");
   if (token === "" && storedToken === undefined) return { ok: false, error: "token" };
   const authorization: McpServerVariable =
     token === "" && storedToken !== undefined

@@ -323,12 +323,20 @@ const discoverTokenEndpoint = Effect.fn("McpHubMigration.discoverTokenEndpoint")
 ) {
   // The SDK reads a failed fetch as "no metadata"; one that never got an answer must be retried.
   let unreachable = false;
-  const fetchFn: typeof fetch = (input, init) =>
+  // A redirect is never followed, and it settles the carry: the SDK would otherwise fall back to
+  // another issuer. It reads as a 404 so the SDK neither throws nor keeps the grant pending.
+  let redirected = false;
+  const fetchFn: typeof fetch = async (input, init) => {
     // @effect-diagnostics-next-line globalFetch:off - the MCP SDK's discovery takes a fetch function.
-    fetch(input, { ...init, redirect: "manual" }).catch((cause: unknown) => {
+    const response = await fetch(input, { ...init, redirect: "manual" }).catch((cause: unknown) => {
       unreachable = true;
       throw cause;
     });
+    if (response.status < 300 || response.status >= 400) return response;
+    redirected = true;
+    await response.body?.cancel().catch(() => undefined);
+    return new Response(null, { status: 404 });
+  };
   const info = yield* Effect.tryPromise({
     try: () => discoverOAuthServerInfo(url, { fetchFn }),
     catch: (cause) => new DiscoveryUnavailable({ cause }),
@@ -338,6 +346,7 @@ const discoverTokenEndpoint = Effect.fn("McpHubMigration.discoverTokenEndpoint")
       orElse: () => Effect.fail(new DiscoveryUnavailable({ cause: "timeout" })),
     }),
   );
+  if (redirected) return undefined;
   const metadata = info.authorizationServerMetadata;
   if (metadata === undefined && unreachable) {
     return yield* new DiscoveryUnavailable({ cause: "unreachable" });

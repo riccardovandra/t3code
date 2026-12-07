@@ -119,6 +119,27 @@ describe("docsCloudSettingsPatch", () => {
     });
   });
 
+  it("drops the old origin's headers when the address moves", () => {
+    const withExtra: McpServerConfig = {
+      enabled: true,
+      transport: {
+        type: "http",
+        url: `${BASE}/mcp`,
+        headers: [{ name: "X-Team", value: "", sensitive: true, valueRedacted: true }, storedToken],
+      },
+    };
+    const moved = docsCloudSettingsPatch({
+      baseUrl: "https://other.example.com",
+      token: "dct_new",
+      existing: withExtra,
+    });
+    expect(moved.ok && moved.patch.mcpServers?.["docs-cloud"]?.transport).toEqual({
+      type: "http",
+      url: "https://other.example.com/mcp",
+      headers: [{ name: "Authorization", value: "Bearer dct_new", sensitive: true }],
+    });
+  });
+
   it("needs a URL, and a token the first time", () => {
     expect(docsCloudSettingsPatch({ baseUrl: "docs", token: "t", existing: undefined })).toEqual({
       ok: false,
