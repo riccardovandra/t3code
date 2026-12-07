@@ -57,8 +57,8 @@ function docsCloudOrigin(value: string): string | null {
 /**
  * The settings change that connects Docs Cloud, or updates its address or
  * token. The token goes in as a sensitive header, which the server moves to
- * its secret store; an empty token keeps the stored one. Other headers on an
- * existing server are kept.
+ * its secret store. While the origin stays the same, an empty token keeps the
+ * stored one and other saved headers are kept; a new origin starts clean.
  */
 export function docsCloudSettingsPatch(input: {
   readonly baseUrl: string;

@@ -327,6 +327,7 @@ const discoverTokenEndpoint = Effect.fn("McpHubMigration.discoverTokenEndpoint")
   // another issuer. It reads as a 404 so the SDK neither throws nor keeps the grant pending.
   let redirected = false;
   const fetchFn: typeof fetch = async (input, init) => {
+    if (redirected) return new Response(null, { status: 404 });
     // @effect-diagnostics-next-line globalFetch:off - the MCP SDK's discovery takes a fetch function.
     const response = await fetch(input, { ...init, redirect: "manual" }).catch((cause: unknown) => {
       unreachable = true;
