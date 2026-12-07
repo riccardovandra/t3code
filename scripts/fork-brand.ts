@@ -106,7 +106,6 @@ const BRANDED_FILES = [
   "packages/provider-cursor/src/server/status.ts",
   "packages/provider-cursor/src/server/textGeneration.ts",
   "packages/provider-cursor/src/server/usageLimits.ts",
-  "packages/provider-grok/src/server/status.ts",
   "packages/provider-muse/src/server/adapter.ts",
   "packages/provider-muse/src/server/status.ts",
   "packages/provider-muse/src/server/textGeneration.ts",

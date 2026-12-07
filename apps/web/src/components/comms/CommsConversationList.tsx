@@ -98,10 +98,10 @@ export function CommsConversationList(props: {
     (conversation) => !known.has(conversation.id),
   );
   const rows = conversationRows([...props.conversations, ...found], filter, {
-    unread: gt("Unread"),
-    channels: gt("Channels"),
-    direct: gt("Direct messages"),
-    inbox: gt("Inbox"),
+    unread: gt`Unread`,
+    channels: gt`Channels`,
+    direct: gt`Direct messages`,
+    inbox: gt`Inbox`,
   });
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -110,8 +110,8 @@ export function CommsConversationList(props: {
           size="sm"
           type="search"
           value={filter}
-          placeholder={gt("Filter…")}
-          aria-label={gt("Filter conversations")}
+          placeholder={gt`Filter…`}
+          aria-label={gt`Filter conversations`}
           onChange={(event) => setFilter(event.target.value)}
         />
       </div>
@@ -129,7 +129,7 @@ export function CommsConversationList(props: {
           {search.isPending ? <T>Searching…</T> : <T>No conversations match.</T>}
         </p>
       ) : null}
-      <nav aria-label={gt("Conversations")} className="flex min-h-0 flex-1 flex-col">
+      <nav aria-label={gt`Conversations`} className="flex min-h-0 flex-1 flex-col">
         {/* Large workspaces list about a thousand channels; only the rows in view are mounted. */}
         <LegendList<Row>
           data={rows}

@@ -61,7 +61,7 @@ export function CommsReplyBox(props: {
     if (result._tag === "Success") {
       setText("");
       if (action === "draft") {
-        toastManager.add({ type: "success", title: gt("Draft saved to Gmail.") });
+        toastManager.add({ type: "success", title: gt`Draft saved to Gmail.` });
       } else {
         props.onSent();
       }
@@ -72,8 +72,8 @@ export function CommsReplyBox(props: {
       failure instanceof Error && failure.message
         ? failure.message
         : action === "send"
-          ? gt("The message could not be sent. Try again.")
-          : gt("The draft could not be saved. Try again."),
+          ? gt`The message could not be sent. Try again.`
+          : gt`The draft could not be saved. Try again.`,
     );
   };
 
@@ -103,7 +103,7 @@ export function CommsReplyBox(props: {
           size="sm"
           rows={props.mail ? 3 : 2}
           value={text}
-          placeholder={replyAll ? gt("Reply all…") : props.placeholder}
+          placeholder={replyAll ? gt`Reply all…` : props.placeholder}
           aria-label={props.placeholder}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -123,7 +123,7 @@ export function CommsReplyBox(props: {
         <div className="flex items-center gap-1">
           <div className="flex-1">
             <ToggleGroup
-              aria-label={gt("Recipients")}
+              aria-label={gt`Recipients`}
               variant="segmented"
               value={[replyAll ? "all" : "sender"]}
               onValueChange={(next) => {
