@@ -17807,7 +17807,6 @@
   "a6eca6c52b605d23": "Ten wątek nie ma powiązanych elementów.",
   "7c0ef22b4d86d3b2": "Urządzenia są dostępne tylko z wątku.",
   "bef1d361f693e388": "Docs are only available from a thread with a project folder.",
-  "9e166a9cd384fa1c": "Connect a Slack MCP server in Settings → MCP servers to use Comms.",
   "55c60f20f43cc38d": "Dostępne tylko w aplikacji desktopowej.",
   "867cd06c54968cc5": "Dostępne, gdy projekt jest otwarty.",
   "087a6522627d7159": "Dostępne dla repozytoriów Git.",
@@ -17815,7 +17814,6 @@
   "e5fd2e5bc474f6f6": "Brak dostępnych powiązanych elementów.",
   "386a6a7a91f8971f": "Dostępne z wątku.",
   "227d2968a84fdad0": "Available from a thread with a project folder.",
-  "70a24155bae5982d": "Connect Slack in Settings → MCP servers.",
   "a431afada3e32d25": "Dostępne po pierwszej wiadomości.",
   "e16e8202786b7d0a": "Wznów dźwięk karty",
   "b9a80f392159f169": "Wycisz kartę",
@@ -25963,7 +25961,6 @@
   "aed763efb0a6d555": "New thread",
   "f27960a27a2d80dc": "No recent messages.",
   "9d95bcc0b61af764": "Brak połączenia ze Slackiem ani Gmailem",
-  "72076a3387129101": "Dodaj serwer MCP Slacka lub Google w Ustawienia → Serwery MCP, a potem otwórz ponownie Comms, aby czytać Slacka i Gmaila oraz na nie odpowiadać.",
   "b057de4bcced4f8d": "Select a conversation",
   "6568d6c3c881f467": "Pick a conversation to read it here.",
   "c0c0bdb6f27bcb74": "Your access to this environment cannot send messages.",
@@ -44809,5 +44806,8 @@
   "7e82bd02eda5eb5b": "Przełączanie po limicie użycia",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "25787091281a6b17": "Publiczny adres webhooka",
-  "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel"
+  "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
+  "b363f49b9e4eef89": "Połącz serwer MCP Slacka w Ustawienia → Narzędzia, aby korzystać z Comms.",
+  "d8986a01f172920e": "Połącz Slacka w Ustawienia → Narzędzia.",
+  "b50d6f75fec7a980": "Dodaj serwer MCP Slacka lub Google w Ustawienia → Narzędzia, a potem otwórz ponownie Comms, aby czytać Slacka i Gmaila oraz na nie odpowiadać."
 }

@@ -11662,7 +11662,6 @@
   "a6eca6c52b605d23": "이 스레드에 연결된 항목이 없습니다.",
   "7c0ef22b4d86d3b2": "기기는 스레드에서만 사용할 수 있습니다.",
   "bef1d361f693e388": "Docs are only available from a thread with a project folder.",
-  "9e166a9cd384fa1c": "Connect a Slack MCP server in Settings → MCP servers to use Comms.",
   "55c60f20f43cc38d": "데스크톱 앱에서만 사용할 수 있습니다.",
   "867cd06c54968cc5": "프로젝트가 열려 있을 때 사용할 수 있습니다.",
   "087a6522627d7159": "Git 저장소에서 사용할 수 있습니다.",
@@ -11670,7 +11669,6 @@
   "e5fd2e5bc474f6f6": "연결된 항목이 없습니다.",
   "386a6a7a91f8971f": "스레드에서 사용할 수 있습니다.",
   "227d2968a84fdad0": "Available from a thread with a project folder.",
-  "70a24155bae5982d": "Connect Slack in Settings → MCP servers.",
   "a431afada3e32d25": "첫 메시지 후에 사용할 수 있습니다.",
   "e16e8202786b7d0a": "탭 음소거 해제",
   "b9a80f392159f169": "탭 음소거",
@@ -18435,7 +18433,6 @@
   "aed763efb0a6d555": "New thread",
   "f27960a27a2d80dc": "No recent messages.",
   "9d95bcc0b61af764": "Slack 또는 Gmail 연결이 없습니다",
-  "72076a3387129101": "설정 → MCP 서버에서 Slack 또는 Google MCP 서버를 추가한 뒤 Comms를 다시 열면 여기서 Slack과 Gmail을 읽고 답장할 수 있습니다.",
   "b057de4bcced4f8d": "Select a conversation",
   "6568d6c3c881f467": "Pick a conversation to read it here.",
   "c0c0bdb6f27bcb74": "Your access to this environment cannot send messages.",
@@ -33883,5 +33880,8 @@
   "7e82bd02eda5eb5b": "사용량 한도 페일오버",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "25787091281a6b17": "공개 웹훅 주소",
-  "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel"
+  "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
+  "b363f49b9e4eef89": "Comms를 사용하려면 설정 → 도구에서 Slack MCP 서버를 연결하세요.",
+  "d8986a01f172920e": "설정 → 도구에서 Slack을 연결하세요.",
+  "b50d6f75fec7a980": "설정 → 도구에서 Slack 또는 Google MCP 서버를 추가한 뒤 Comms를 다시 열면 여기서 Slack과 Gmail을 읽고 답장할 수 있습니다."
 }

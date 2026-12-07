@@ -13670,7 +13670,6 @@
   "a6eca6c52b605d23": "Este hilo no tiene elementos vinculados.",
   "7c0ef22b4d86d3b2": "Los dispositivos solo están disponibles desde un hilo.",
   "bef1d361f693e388": "Docs are only available from a thread with a project folder.",
-  "9e166a9cd384fa1c": "Connect a Slack MCP server in Settings → MCP servers to use Comms.",
   "55c60f20f43cc38d": "Solo disponible en la app de escritorio.",
   "867cd06c54968cc5": "Disponible cuando hay un proyecto abierto.",
   "087a6522627d7159": "Disponible para repositorios Git.",
@@ -13678,7 +13677,6 @@
   "e5fd2e5bc474f6f6": "No hay elementos vinculados disponibles.",
   "386a6a7a91f8971f": "Disponible desde un hilo.",
   "227d2968a84fdad0": "Available from a thread with a project folder.",
-  "70a24155bae5982d": "Connect Slack in Settings → MCP servers.",
   "a431afada3e32d25": "Disponible después del primer mensaje.",
   "e16e8202786b7d0a": "Activar sonido de la pestaña",
   "b9a80f392159f169": "Silenciar pestaña",
@@ -20958,7 +20956,6 @@
   "aed763efb0a6d555": "New thread",
   "f27960a27a2d80dc": "No recent messages.",
   "9d95bcc0b61af764": "No hay conexión con Slack ni Gmail",
-  "72076a3387129101": "Añade un servidor MCP de Slack o Google en Ajustes → Servidores MCP y vuelve a abrir Comms para leer y responder Slack y Gmail aquí.",
   "b057de4bcced4f8d": "Select a conversation",
   "6568d6c3c881f467": "Pick a conversation to read it here.",
   "c0c0bdb6f27bcb74": "Your access to this environment cannot send messages.",
@@ -37577,5 +37574,8 @@
   "7e82bd02eda5eb5b": "Conmutación por límite de uso",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "25787091281a6b17": "Dirección pública del webhook",
-  "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel"
+  "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
+  "b363f49b9e4eef89": "Conecta un servidor MCP de Slack en Ajustes → Herramientas para usar Comms.",
+  "d8986a01f172920e": "Conecta Slack en Ajustes → Herramientas.",
+  "b50d6f75fec7a980": "Añade un servidor MCP de Slack o Google en Ajustes → Herramientas y vuelve a abrir Comms para leer y responder Slack y Gmail aquí."
 }
