@@ -1177,6 +1177,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Usage limit failover"),
     to: "/settings/up-extensions",
     targetId: "usage-limit-failover",
+    scope: "environment",
     searchTerms: [
       msg(
         "failover fallback switch account provider instance usage limit exhausted rate limited order",
@@ -1189,10 +1190,11 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Public webhook address"),
     to: "/settings/up-extensions",
     targetId: "webhook-public-url",
-    scope: "environment-defaults",
+    scope: "environment",
     searchTerms: [
       msg("webhook public url base address https tailscale funnel reverse proxy tunnel"),
     ],
+    providerSettingsOnly: true,
   },
   {
     id: "usage-providers",

@@ -35,11 +35,7 @@ import {
 } from "./settingsLayout";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { UsageLimitFailoverSettings } from "./UsageLimitFailoverSettings";
-import {
-  useScopedSettings,
-  useScopedSettingsMixed,
-  useUpdateScopedSettings,
-} from "./useScopedSettings";
+import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
 export function UpExtensionsSettings() {
   const gt = useGT();
@@ -71,7 +67,9 @@ function UsageLimitFailoverSection({ environmentId }: { readonly environmentId: 
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
   const serverProviders = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
   const canWriteSettings = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
-  if (settings === null) return null;
+  const { scope } = useSettingsScope();
+  // Failover is environment-wide; like the webhook address, it is not shown for a project.
+  if (settings === null || scope.kind === "project" || scope.kind === "checkout") return null;
   // Disabled instances the user never configured are left out: failover skips them anyway.
   const instances = serverProviders
     .filter(
@@ -102,7 +100,6 @@ function WebhookPublicBaseUrlSection() {
   const { scope, connectedEnvironments, targets } = useSettingsScope();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const mixed = useScopedSettingsMixed(["webhookPublicBaseUrl"]);
   if (
     scope.kind === "project" ||
     scope.kind === "checkout" ||
@@ -123,7 +120,7 @@ function WebhookPublicBaseUrlSection() {
         serverScoped
         settingKeys={["webhookPublicBaseUrl"]}
         resetAction={
-          mixed || settings.webhookPublicBaseUrl !== "" ? (
+          settings.webhookPublicBaseUrl !== "" ? (
             <SettingResetButton
               ariaLabel={gt`Reset public webhook address`}
               onClick={() => updateSettings({ webhookPublicBaseUrl: "" })}
@@ -132,23 +129,19 @@ function WebhookPublicBaseUrlSection() {
         }
         control={
           <Input
-            key={`${scopeKey}:${mixed}:${settings.webhookPublicBaseUrl}`}
+            key={`${scopeKey}:${settings.webhookPublicBaseUrl}`}
             aria-label={gt`Public webhook address`}
             type="url"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={
-              mixed
-                ? gt({ context: "values differ across targets" })`Mixed`
-                : "https://example.com:8443"
-            }
-            defaultValue={mixed ? "" : settings.webhookPublicBaseUrl}
+            placeholder="https://example.com:8443"
+            defaultValue={settings.webhookPublicBaseUrl}
             onBlur={(event) => {
               const value = event.target.value.trim();
-              if (value === (mixed ? "" : settings.webhookPublicBaseUrl)) return;
+              if (value === settings.webhookPublicBaseUrl) return;
               const origin = value === "" ? "" : normalizeWebhookPublicBaseUrl(value);
               if (origin === null) {
-                event.target.value = mixed ? "" : settings.webhookPublicBaseUrl;
+                event.target.value = settings.webhookPublicBaseUrl;
                 toastManager.add(
                   stackedThreadToast({
                     type: "error",
