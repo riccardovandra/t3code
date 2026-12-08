@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { splitMailText, splitQuotedMail } from "./mailText";
+import { cleanMailText, splitMailText, splitQuotedMail } from "./mailText";
 
 describe("splitQuotedMail", () => {
   it("cuts at a wrapped 'On … wrote:' attribution and keeps attachment notes", () => {
@@ -43,6 +43,60 @@ describe("splitMailText", () => {
       { start: 22, text: ", FY2026Q1 *draft* " },
       { start: 41, text: "a@b.example", href: "mailto:a@b.example" },
       { start: 59, text: "." },
+    ]);
+  });
+});
+
+describe("cleanMailText", () => {
+  it("tidies a newsletter converted from HTML", () => {
+    const text = [
+      "\u034f \u200c \u034f \u200c \u034f",
+      "[",
+      " [Brand]",
+      "](https://click.example/a)",
+      "",
+      "Weekly updates",
+      "",
+      "",
+      "",
+      " \t",
+      "",
+      " [[Ada] Ada](https://click.example/b)",
+      " ",
+      "",
+      " [Lee]",
+      " ",
+      "",
+      "[",
+      "",
+      "Go to dashboard",
+      " ",
+      "](https://click.example/c)",
+      "",
+      "[attachment: report.pdf]",
+    ].join("\n");
+    expect(cleanMailText(text)).toBe(
+      [
+        "[Brand](https://click.example/a)",
+        "",
+        "Weekly updates",
+        "",
+        "[Ada](https://click.example/b)",
+        "",
+        "[Go to dashboard](https://click.example/c)",
+        "",
+        "[attachment: report.pdf]",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("splitMailText Markdown links", () => {
+  it("shows a Markdown link by its label", () => {
+    expect(splitMailText("Change [notifications](https://a.test/n), or not.")).toEqual([
+      { start: 0, text: "Change " },
+      { start: 7, text: "notifications", href: "https://a.test/n" },
+      { start: 40, text: ", or not." },
     ]);
   });
 });
