@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { useClosedViewStore } from "./closedViewStore";
 import { reopenClosedView } from "./reopenClosedView";
 import {
+  adjacentRightPanelSurface,
   hostRightPanel,
   migratePersistedRightPanelState,
   pullRequestSurface,
@@ -802,5 +803,27 @@ describe("rightPanelStore", () => {
     store.moveSurfaces(refA, ["terminal:term-1", "diff"], "browser:tab-a");
     expect(surfaceIds()).toEqual(["terminal:term-1", "diff", "browser:tab-a", "browser:tab-b"]);
     expect(store.getUserActionRevision(refA)).toBe(revision);
+  });
+
+  it("steps to the adjacent tab in strip order, wrapping at either end", () => {
+    const store = useRightPanelStore.getState();
+    store.openTerminal(refA, "term-1");
+    store.openBrowser(refA, "tab-a");
+    store.open(refA, "diff");
+    const state = () =>
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    const step = (direction: 1 | -1) => adjacentRightPanelSurface(state(), direction)?.id;
+    expect(state().surfaces.map((surface) => surface.id)).toEqual([
+      "terminal:term-1",
+      "browser:tab-a",
+      "diff",
+    ]);
+    expect(state().activeSurfaceId).toBe("diff");
+
+    expect(step(1)).toBe("terminal:term-1");
+    expect(step(-1)).toBe("browser:tab-a");
+    store.activateSurface(refA, "terminal:term-1");
+    expect(step(-1)).toBe("diff");
+    expect(adjacentRightPanelSurface({ surfaces: [], activeSurfaceId: null }, 1)).toBeNull();
   });
 });

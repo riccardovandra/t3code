@@ -2703,6 +2703,7 @@ export default function ChatView(props: ChatViewProps) {
     : null;
   const commsAvailable = useCommsSources(activeThreadRef?.environmentId ?? null).sources.length > 0;
   const {
+    activateAdjacentRightPanelSurfaceStable,
     activateRightPanelSurfaceStable,
     addDeviceSurfaceStable,
     addDocsSurfaceStable,
@@ -3180,10 +3181,13 @@ export default function ChatView(props: ChatViewProps) {
       if (action === "rightPanel.toggle") toggleRightPanelStable();
       else if (action === "rightPanel.toggleMaximized") toggleRightPanelMaximizedStable();
       else if (action === "rightPanel.close") closeActiveRightPanelSurfaceStable();
+      else if (action === "rightPanel.previousTab") activateAdjacentRightPanelSurfaceStable(-1);
+      else if (action === "rightPanel.nextTab") activateAdjacentRightPanelSurfaceStable(1);
     });
   }, [
     embedded,
     backgroundThread,
+    activateAdjacentRightPanelSurfaceStable,
     toggleRightPanelStable,
     toggleRightPanelMaximizedStable,
     closeActiveRightPanelSurfaceStable,
