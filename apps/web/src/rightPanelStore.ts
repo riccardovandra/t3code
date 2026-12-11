@@ -1787,6 +1787,18 @@ export function selectActiveRightPanelSurface(
   return selectSelectedRightPanelSurface(byThreadKey, ref);
 }
 
+/** The tab `step` places from the active one, wrapping at either end. */
+export function adjacentRightPanelSurface(
+  state: Pick<ThreadRightPanelState, "surfaces" | "activeSurfaceId">,
+  step: 1 | -1,
+): RightPanelSurface | null {
+  const { surfaces } = state;
+  if (surfaces.length < 2) return null;
+  const index = surfaces.findIndex((surface) => surface.id === state.activeSurfaceId);
+  if (index === -1) return surfaces[step === 1 ? 0 : surfaces.length - 1] ?? null;
+  return surfaces[(index + step + surfaces.length) % surfaces.length] ?? null;
+}
+
 export function selectSelectedRightPanelSurface(
   byThreadKey: Record<string, ThreadRightPanelState>,
   ref: ScopedThreadRef | null | undefined,

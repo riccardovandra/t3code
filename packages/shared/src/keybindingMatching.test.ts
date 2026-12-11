@@ -75,3 +75,16 @@ describe("matchesKeybindingShortcut", () => {
     expect(matchesKeybindingShortcut(altGraph, ctrlAltEuro, "MacIntel")).toBe(true);
   });
 });
+
+describe("matchesKeybindingShortcut physical punctuation", () => {
+  it("matches shifted symbol shortcuts by key position on layouts that type other characters", () => {
+    const cmdShift = (key: string) => ({ ...shortcut(key), shiftKey: true, modKey: true });
+    // Italian layout: the keys right of 0 type "?" and "^" with Shift.
+    const italian = (key: string, code: string) =>
+      event(key, { code, metaKey: true, shiftKey: true });
+
+    expect(matchesKeybindingShortcut(italian("?", "Minus"), cmdShift("-"), "MacIntel")).toBe(true);
+    expect(matchesKeybindingShortcut(italian("^", "Equal"), cmdShift("="), "MacIntel")).toBe(true);
+    expect(matchesKeybindingShortcut(italian("^", "Equal"), cmdShift("-"), "MacIntel")).toBe(false);
+  });
+});

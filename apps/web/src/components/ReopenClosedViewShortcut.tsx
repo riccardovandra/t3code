@@ -75,6 +75,8 @@ const PREVIEW_FORWARDED_COMMANDS = [
   "rightPanel.toggleMaximized",
   "rightPanel.new",
   "rightPanel.close",
+  "rightPanel.previousTab",
+  "rightPanel.nextTab",
   "preview.focusUrl",
   "preview.zoomIn",
   "preview.zoomOut",

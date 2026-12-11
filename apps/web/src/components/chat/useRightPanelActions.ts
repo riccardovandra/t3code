@@ -20,7 +20,9 @@ import {
 import { useDiffPanelStore } from "../../diffPanelStore";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
+  adjacentRightPanelSurface,
   selectThreadPanelOpen,
+  selectThreadRightPanelState,
   type RightPanelSurface,
   useRightPanelStore,
   withPullRequestUrlHost,
@@ -344,17 +346,34 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     [embedded, togglePreviewPanelStable],
   );
 
+  const activateAdjacentRightPanelSurface = (step: 1 | -1) => {
+    if (!activeThreadRef) return false;
+    const state = selectThreadRightPanelState(
+      useRightPanelStore.getState().byThreadKey,
+      activeThreadRef,
+    );
+    const surface = state.isOpen ? adjacentRightPanelSurface(state, step) : null;
+    if (!surface) return false;
+    activateRightPanelSurface(surface);
+  };
+  const activateAdjacentRightPanelSurfaceStable = useStableCallback(
+    activateAdjacentRightPanelSurface,
+  );
+
   const shortcuts = {
     "rightPanel.toggle": () => toggleRightPanel(),
     "rightPanel.toggleMaximized": ({ event }) => {
       if (!event.repeat) toggleRightPanelMaximized();
     },
+    "rightPanel.previousTab": () => activateAdjacentRightPanelSurface(-1),
+    "rightPanel.nextTab": () => activateAdjacentRightPanelSurface(1),
     "threadPanel.toggle": () => toggleThreadPanel(),
     "diff.toggle": () => onToggleDiff(),
   } satisfies ChatShortcutCommands;
 
   return {
     shortcuts,
+    activateAdjacentRightPanelSurfaceStable,
     activateRightPanelSurfaceStable,
     addDeviceSurfaceStable,
     addDocsSurfaceStable,
