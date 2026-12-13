@@ -8,6 +8,7 @@ import type { ResolvedMcpServer } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import { FetchHttpClient } from "effect/http";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
@@ -26,7 +27,7 @@ const layer = Layer.mergeAll(ServerSettings.layer, McpClientOAuth.layer).pipe(
   Layer.provideMerge(
     Layer.fresh(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-hub-migration-test-" })),
   ),
-  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.layer)),
 );
 
 const hubServer = (
