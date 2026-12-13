@@ -7,6 +7,7 @@ import {
   buildProjectGroups,
   derivePhysicalProjectKey,
   isPickableProjectMember,
+  pickableProjectGroups,
   resolveScratchProjectScopeKey,
   selectGroupDefaultProject,
   type ProjectGroupingSettings,
@@ -123,34 +124,24 @@ export function resolveSidebarProjectScopeKeys(input: {
   ];
 }
 
-// With the sidebar filtered, New starts a thread in a filtered project instead
-// of asking. The context project wins when it belongs to a filtered group so a
-// grouped project keeps the environment the user is already working in. With
-// several projects filtered and no context among them, the choice is the user's.
-export function resolveScopedNewThreadProjectRef(input: {
-  readonly groups: ReadonlyArray<
-    Pick<SidebarProjectSnapshot, "projectKey" | "environmentId" | "id" | "memberProjectRefs">
-  >;
-  readonly scopeKeys: ReadonlyArray<string>;
-  readonly contextProjectRef: ScopedProjectRef | null;
-}): ScopedProjectRef | null {
-  const scopedGroups = input.groups.filter((candidate) =>
-    input.scopeKeys.includes(candidate.projectKey),
+export function resolveSidebarProjectScope(
+  input: Parameters<typeof resolveSidebarProjectScopeKeys>[0],
+) {
+  const projectScopeKeys = resolveSidebarProjectScopeKeys(input).filter(
+    (key) => !input.groups.some((group) => group.projectKey === key && group.archived),
   );
-  const context = input.contextProjectRef;
-  if (
-    context &&
-    scopedGroups.some((group) =>
-      group.memberProjectRefs.some(
-        (ref) => ref.environmentId === context.environmentId && ref.projectId === context.projectId,
-      ),
-    )
-  ) {
-    return context;
-  }
-  const [group] = scopedGroups;
-  if (scopedGroups.length !== 1 || !group) return null;
-  return { environmentId: group.environmentId, projectId: group.id };
+  const projectGroups = pickableProjectGroups(input.groups).filter((group) =>
+    projectScopeKeys.includes(group.projectKey),
+  );
+  const scopedProjectKeys =
+    projectGroups.length === 0
+      ? null
+      : new Set(
+          projectGroups.flatMap((group) =>
+            group.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
+          ),
+        );
+  return { projectScopeKeys, projectGroups, scopedProjectKeys };
 }
 
 export function buildPhysicalToLogicalProjectKeyMap(input: {

@@ -280,6 +280,7 @@ export const replayServer = (
                 }),
             ),
       forget: Effect.void,
+      closeIdle: Effect.void,
       connections: Stream.never,
     });
   });
@@ -335,7 +336,9 @@ function layerRegistry(
     ),
   ).pipe(
     Layer.provide(
-      Layer.mergeAll(layerReplayHost, IdAllocator.layer, NodeServices.layer, NodeCrypto.layer),
+      Layer.mergeAll(layerReplayHost, IdAllocator.layer).pipe(
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+      ),
     ),
   );
 }
@@ -391,9 +394,7 @@ export const openCode2ReplayRuntime = (
               options.resolveExtractedTextPath,
             ),
         IdAllocator.layer,
-        NodeServices.layer,
-        NodeCrypto.layer,
-      ),
+      ).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
     ),
   );
 
