@@ -73,3 +73,9 @@ export function commsSourceHints(sources: ReadonlyArray<CommsSource>): Map<strin
     }),
   );
 }
+
+/** A source's own name for the inbox picker: a Gmail account's address, a Slack server's workspace. */
+export function commsSourceLabel(source: CommsSource): string {
+  if (source.kind === "slack") return source.name.replace(/^slack[-_ ]/i, "");
+  return source.id.includes(":") ? accountOf(source) : source.name;
+}
