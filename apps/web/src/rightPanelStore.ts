@@ -52,24 +52,31 @@ export interface DeviceTabTarget {
   name: string;
 }
 
-/** Where the Comms tab is: a source, then a conversation, then a thread in it. */
+/**
+ * Where the Comms tab is: the list it shows (`view`, every source or one), and the
+ * open conversation (a source, then a conversation, then a thread in it).
+ */
 export interface CommsLocation {
+  view?: string;
   sourceId?: string;
   conversationId?: string;
   threadId?: string;
 }
 
 export const commsLocation = (value: {
+  readonly view?: unknown;
   readonly sourceId?: unknown;
   readonly conversationId?: unknown;
   readonly threadId?: unknown;
 }): CommsLocation => {
+  const view = typeof value.view === "string" ? value.view : undefined;
   const sourceId = typeof value.sourceId === "string" ? value.sourceId : undefined;
   const conversationId =
     sourceId && typeof value.conversationId === "string" ? value.conversationId : undefined;
   const threadId =
     conversationId && typeof value.threadId === "string" ? value.threadId : undefined;
   return {
+    ...(view ? { view } : {}),
     ...(sourceId ? { sourceId } : {}),
     ...(conversationId ? { conversationId } : {}),
     ...(threadId ? { threadId } : {}),

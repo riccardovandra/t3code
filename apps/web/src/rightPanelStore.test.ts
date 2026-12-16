@@ -66,11 +66,21 @@ describe("rightPanelStore", () => {
   it("keeps the Comms location across a persisted reload and reopens it after closing", async () => {
     const store = useRightPanelStore.getState();
     store.open(refA, "comms");
-    store.selectComms(refA, { sourceId: "slack-work", conversationId: "C1", threadId: "1.2" });
+    store.selectComms(refA, {
+      view: "all",
+      sourceId: "slack-work",
+      conversationId: "C1",
+      threadId: "1.2",
+    });
     const persisted = useRightPanelStore.persist.getOptions().partialize!(
       useRightPanelStore.getState(),
     );
-    const location = { sourceId: "slack-work", conversationId: "C1", threadId: "1.2" };
+    const location = {
+      view: "all",
+      sourceId: "slack-work",
+      conversationId: "C1",
+      threadId: "1.2",
+    };
     expect(
       selectThreadRightPanelState(migratePersistedRightPanelState(persisted).byThreadKey, refA)
         .surfaces,

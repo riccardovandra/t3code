@@ -2,13 +2,14 @@ import type { CommsConversation, CommsSourceId, EnvironmentId } from "@t3tools/c
 import { LegendList } from "@legendapp/list/react";
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { T, useGT } from "gt-react";
-import { useState } from "react";
+import { AtSignIcon, HashIcon, MailIcon, UsersIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
+import { formatRelativeTime } from "../../timestampFormat";
 import { Badge } from "../ui/badge";
-import { Input } from "../ui/input";
+import { Skeleton } from "../ui/skeleton";
 
 type Row =
   | { readonly type: "header"; readonly key: string; readonly title: string }
@@ -16,6 +17,9 @@ type Row =
 
 const byLatest = (a: CommsConversation, b: CommsConversation) =>
   (b.lastActivity ?? "").localeCompare(a.lastActivity ?? "");
+
+export const matchesCommsFilter = (conversation: CommsConversation, query: string) =>
+  [conversation.name, conversation.preview].some((text) => text?.toLowerCase().includes(query));
 
 /** Unread first, then channels, direct and group messages, and mail, as one flat list of rows. */
 function conversationRows(
@@ -25,11 +29,7 @@ function conversationRows(
 ): Array<Row> {
   const query = filter.trim().toLowerCase();
   const shown = query
-    ? conversations.filter((conversation) =>
-        [conversation.name, conversation.kind === "mail-thread" ? conversation.preview : null].some(
-          (text) => text?.toLowerCase().includes(query),
-        ),
-      )
+    ? conversations.filter((conversation) => matchesCommsFilter(conversation, query))
     : conversations;
   const read = shown.filter((conversation) => conversation.unreadCount === 0);
   const sections = [
@@ -73,18 +73,18 @@ function conversationRows(
 
 const rowKey = (row: Row) => (row.type === "header" ? `header:${row.key}` : row.conversation.id);
 
+/** One source's conversations, filtered by the panel's filter field. */
 export function CommsConversationList(props: {
   readonly environmentId: EnvironmentId;
   readonly sourceId: CommsSourceId;
   readonly conversations: ReadonlyArray<CommsConversation>;
-  readonly unreadState: "checking" | "known" | "unknown";
+  readonly filter: string;
   readonly selectedId: string | undefined;
   readonly onSelect: (conversation: CommsConversation) => void;
 }) {
   const gt = useGT();
-  const [filter, setFilter] = useState("");
   // The first page of a large workspace leaves channels out; the source searches the rest by name.
-  const [searchTerm] = useDebouncedValue(filter.trim(), { wait: 350 });
+  const [searchTerm] = useDebouncedValue(props.filter.trim(), { wait: 350 });
   const search = useEnvironmentQuery(
     searchTerm.length >= 2
       ? serverEnvironment.commsConversations({
@@ -97,115 +97,170 @@ export function CommsConversationList(props: {
   const found = (search.data?.conversations ?? []).filter(
     (conversation) => !known.has(conversation.id),
   );
-  const rows = conversationRows([...props.conversations, ...found], filter, {
+  const rows = conversationRows([...props.conversations, ...found], props.filter, {
     unread: gt`Unread`,
     channels: gt`Channels`,
     direct: gt`Direct messages`,
     inbox: gt`Inbox`,
   });
+  if (rows.length === 0) {
+    return (
+      <CommsListNote>
+        {search.isPending ? <T>Searching…</T> : <T>No conversations match.</T>}
+      </CommsListNote>
+    );
+  }
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="px-2 pb-1.5">
-        <Input
-          size="sm"
-          type="search"
-          value={filter}
-          placeholder={gt`Filter…`}
-          aria-label={gt`Filter conversations`}
-          onChange={(event) => setFilter(event.target.value)}
-        />
-      </div>
-      {props.unreadState === "unknown" ? (
-        <p className="px-3 pb-1 text-2xs text-muted-foreground">
-          <T>Unread counts are not available for this workspace right now.</T>
-        </p>
-      ) : props.unreadState === "checking" ? (
-        <p className="px-3 pb-1 text-2xs text-muted-foreground">
-          <T>Checking for unread messages…</T>
-        </p>
-      ) : null}
-      {rows.length === 0 ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">
-          {search.isPending ? <T>Searching…</T> : <T>No conversations match.</T>}
-        </p>
-      ) : null}
-      <nav aria-label={gt`Conversations`} className="flex min-h-0 flex-1 flex-col">
-        {/* Large workspaces list about a thousand channels; only the rows in view are mounted. */}
-        <LegendList<Row>
-          data={rows}
-          keyExtractor={rowKey}
-          extraData={props.selectedId}
-          estimatedItemSize={30}
-          drawDistance={300}
-          className="min-h-0 flex-1 overscroll-contain pb-2"
-          renderItem={({ item }) =>
-            item.type === "header" ? (
-              <h3 className="px-3 pt-2 pb-1 text-3xs font-medium tracking-wide text-muted-foreground uppercase">
-                {item.title}
-              </h3>
-            ) : (
-              <ConversationRow
-                conversation={item.conversation}
-                selected={item.conversation.id === props.selectedId}
-                onSelect={props.onSelect}
-              />
-            )
-          }
-        />
-      </nav>
+    <nav aria-label={gt`Conversations`} className="flex min-h-0 flex-1 flex-col">
+      {/* Large workspaces list about a thousand channels; only the rows in view are mounted. */}
+      <LegendList<Row>
+        data={rows}
+        keyExtractor={rowKey}
+        extraData={props.selectedId}
+        estimatedItemSize={44}
+        drawDistance={300}
+        className="min-h-0 flex-1 overscroll-contain px-1.5 pb-2"
+        renderItem={({ item }) =>
+          item.type === "header" ? (
+            <CommsListHeading>{item.title}</CommsListHeading>
+          ) : (
+            <ConversationRow
+              conversation={item.conversation}
+              selected={item.conversation.id === props.selectedId}
+              onSelect={props.onSelect}
+            />
+          )
+        }
+      />
+    </nav>
+  );
+}
+
+export function CommsListHeading(props: { readonly children: React.ReactNode }) {
+  return (
+    <h3 className="px-2 pt-3 pb-1 text-3xs font-medium tracking-wide text-muted-foreground uppercase">
+      {props.children}
+    </h3>
+  );
+}
+
+export function CommsListNote(props: {
+  readonly children: React.ReactNode;
+  readonly tone?: "muted" | "error";
+}) {
+  return (
+    <p
+      className={cn(
+        "px-3.5 py-2 text-xs",
+        props.tone === "error" ? "text-destructive" : "text-muted-foreground",
+      )}
+    >
+      {props.children}
+    </p>
+  );
+}
+
+/** Placeholder rows while a source answers, in the shape of the rows that replace them. */
+export function CommsListSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-1 px-3.5 pt-3">
+      {[72, 56, 64, 48, 60].map((width) => (
+        <div key={width} className="flex items-start gap-2 py-1.5">
+          <Skeleton className="size-3.5 shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className="h-3" style={{ width: `${width}%` }} />
+            <Skeleton className="h-2.5 w-11/12" />
+          </div>
+        </div>
+      ))}
     </div>
   );
+}
+
+export function ConversationKindIcon(props: {
+  readonly kind: CommsConversation["kind"];
+  readonly className?: string;
+}) {
+  const Icon = {
+    channel: HashIcon,
+    dm: AtSignIcon,
+    group: UsersIcon,
+    "mail-thread": MailIcon,
+  }[props.kind];
+  return <Icon aria-hidden className={props.className} />;
 }
 
 export function ConversationRow(props: {
   readonly conversation: CommsConversation;
   readonly selected: boolean;
   readonly onSelect: (conversation: CommsConversation) => void;
-  /** A short source mark for merged lists: S for Slack, M for mail. */
-  readonly tag?: {
-    readonly label: string;
-    readonly title: string;
-    readonly variant: "info" | "success";
-  };
   /** Which account the row is in, for merged lists across several sources. */
   readonly hint?: string | undefined;
 }) {
+  const gt = useGT();
   const { conversation } = props;
   const unread = conversation.unreadCount > 0;
+  const time = conversation.lastActivity
+    ? formatRelativeTime(conversation.lastActivity)?.value
+    : null;
   return (
     <button
       type="button"
       aria-current={props.selected ? "true" : undefined}
       onClick={() => props.onSelect(conversation)}
       className={cn(
-        "flex w-full min-w-0 flex-col gap-0.5 border-l-2 border-transparent px-3 py-1.5 text-left text-xs hover:bg-accent/60",
-        props.selected && "border-primary bg-accent text-accent-foreground",
-        unread ? "text-foreground" : "text-muted-foreground",
+        "flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent/60",
+        props.selected && "bg-accent text-accent-foreground hover:bg-accent",
       )}
     >
-      <span className="flex min-w-0 items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5">
-          {props.tag ? (
-            <Badge
-              size="sm"
-              variant={props.tag.variant}
-              title={props.tag.title}
-              aria-label={props.tag.title}
+      <ConversationKindIcon
+        kind={conversation.kind}
+        className={cn(
+          "mt-0.5 size-3.5 shrink-0",
+          unread ? "text-foreground" : "text-muted-foreground",
+        )}
+      />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-xs",
+              unread ? "font-semibold text-foreground" : "text-foreground/85",
+            )}
+          >
+            {conversation.name}
+          </span>
+          {time ? (
+            <time
+              dateTime={conversation.lastActivity ?? undefined}
+              className={cn(
+                "shrink-0 text-3xs tabular-nums",
+                unread ? "text-foreground" : "text-muted-foreground",
+              )}
             >
-              {props.tag.label}
-            </Badge>
+              {time}
+            </time>
           ) : null}
-          <span className={cn("truncate", unread && "font-semibold")}>{conversation.name}</span>
         </span>
-        {unread ? <Badge size="sm">{conversation.unreadCount}</Badge> : null}
+        {props.hint || conversation.preview || unread ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground">
+              {props.hint ? <span className="text-foreground/70">{props.hint}</span> : null}
+              {props.hint && conversation.preview ? " · " : null}
+              {conversation.preview}
+            </span>
+            {unread ? (
+              <Badge
+                size="sm"
+                variant="info"
+                aria-label={gt`${{ count: conversation.unreadCount }} unread`}
+              >
+                {conversation.unreadCount}
+              </Badge>
+            ) : null}
+          </span>
+        ) : null}
       </span>
-      {props.hint || conversation.preview ? (
-        <span className="truncate text-2xs text-muted-foreground">
-          {props.hint ? <span className="font-medium">{props.hint}</span> : null}
-          {props.hint && conversation.preview ? " · " : null}
-          {conversation.preview}
-        </span>
-      ) : null}
     </button>
   );
 }

@@ -55,7 +55,7 @@ function ChatHistory(
 ) {
   const [cursors, setCursors] = useState<ReadonlyArray<string | undefined>>([undefined]);
   return (
-    <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto py-1.5">
+    <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto py-3">
       <div className="flex flex-col">
         {cursors.toReversed().map((cursor, index) => (
           <HistoryPage
@@ -129,13 +129,13 @@ function ChatThread(
   );
   const messages = query.data?.messages ?? [];
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-1.5">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-3">
       <QueryState query={query} empty />
       {messages.map((message) => (
         <MessageRow key={message.id} message={message} showThreadLink={false} {...props} />
       ))}
       {messages.length > 0 ? (
-        <div className="px-2.5 py-1.5">
+        <div className="px-3.5 py-2">
           <Button size="xs" variant="outline" onClick={() => props.onAddToComposer(messages)}>
             <T>Add whole thread to composer</T>
           </Button>
@@ -161,13 +161,13 @@ function MailThread(
   );
   const messages = query.data?.messages ?? [];
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-1.5">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-3">
       <QueryState query={query} empty />
       {messages.map((message) => (
         <MailMessageRow key={message.id} message={message} {...props} />
       ))}
       {messages.length > 0 ? (
-        <div className="px-2.5 py-1.5">
+        <div className="px-3.5 py-2">
           <Button size="xs" variant="outline" onClick={() => props.onAddToComposer(messages)}>
             <T>Add whole email thread to composer</T>
           </Button>
@@ -184,7 +184,7 @@ function MailMessageRow(props: { readonly message: CommsMessage } & CommsMessage
   const { message } = props;
   const { body, quoted } = splitQuotedMail(message.text);
   return (
-    <article className="group relative border-b px-2.5 py-2 last:border-b-0 hover:bg-accent/50 focus-within:bg-accent/50">
+    <article className="group relative border-b px-3.5 py-3 last:border-b-0 hover:bg-accent/40 focus-within:bg-accent/40">
       <header className="flex items-baseline gap-1.5 pr-1 text-xs">
         <span className="truncate font-semibold">{message.author}</span>
         <time dateTime={message.time} className="shrink-0 text-3xs text-muted-foreground">
@@ -251,11 +251,11 @@ function MessageText(props: { readonly parts: ReadonlyArray<CommsTextPart> }) {
 
 function MessageActions(props: { readonly message: CommsMessage } & CommsMessageActions) {
   return (
-    <div className="absolute top-1 right-1.5 hidden gap-1 group-focus-within:flex group-hover:flex">
-      <Button size="micro" variant="outline" onClick={() => props.onAddToComposer([props.message])}>
+    <div className="absolute -top-2.5 right-2 z-10 hidden gap-0.5 rounded-md border bg-popover p-0.5 shadow-xs group-focus-within:flex group-hover:flex">
+      <Button size="micro" variant="ghost" onClick={() => props.onAddToComposer([props.message])}>
         <T>Add to composer</T>
       </Button>
-      <Button size="micro" variant="outline" onClick={() => props.onNewThread([props.message])}>
+      <Button size="micro" variant="ghost" onClick={() => props.onNewThread([props.message])}>
         <T>New thread</T>
       </Button>
     </div>
@@ -302,7 +302,7 @@ function MessageRow(
   const { message } = props;
   const startsThread = props.showThreadLink && message.threadId === message.id;
   return (
-    <article className="group relative px-2.5 py-1.5 hover:bg-accent/50 focus-within:bg-accent/50">
+    <article className="group relative px-3.5 py-1.5 hover:bg-accent/40 focus-within:bg-accent/40">
       <header className="flex items-baseline gap-1.5 pr-1 text-xs">
         <span className="truncate font-semibold">{message.author}</span>
         <time dateTime={message.time} className="shrink-0 text-3xs text-muted-foreground">

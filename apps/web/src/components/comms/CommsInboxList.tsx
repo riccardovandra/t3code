@@ -4,33 +4,42 @@ import { T, useGT } from "gt-react";
 import type { CommsSource } from "@t3tools/contracts";
 
 import { type CommsInbox, type CommsInboxEntry, commsSourceHints } from "./commsInbox";
-import { ConversationRow } from "./CommsConversationList";
+import {
+  CommsListHeading,
+  CommsListNote,
+  ConversationRow,
+  matchesCommsFilter,
+} from "./CommsConversationList";
 
 type Row =
   | { readonly type: "header"; readonly key: string; readonly title: string }
   | { readonly type: "entry"; readonly entry: CommsInboxEntry };
 
-const rowKey = (row: Row) =>
-  row.type === "header"
-    ? `header:${row.key}`
-    : `${row.entry.source.id}\n${row.entry.conversation.id}`;
+const entryKey = (entry: CommsInboxEntry) => `${entry.source.id}\n${entry.conversation.id}`;
+const rowKey = (row: Row) => (row.type === "header" ? `header:${row.key}` : entryKey(row.entry));
 
-/** The All view's list: Unread, then Recent, each row marked with its source kind. */
+/** The All view's list: Unread, then Recent, each row naming its account. */
 export function CommsInboxList(props: {
   readonly inbox: CommsInbox;
   readonly sources: ReadonlyArray<CommsSource>;
+  readonly filter: string;
+  /** `<sourceId>\n<conversationId>` of the open conversation. */
+  readonly selectedKey: string | undefined;
   /** Some sources have not answered yet, so an empty list is not final. */
   readonly pending: boolean;
   readonly onSelect: (entry: CommsInboxEntry) => void;
 }) {
   const gt = useGT();
   const hints = commsSourceHints(props.sources);
+  const query = props.filter.trim().toLowerCase();
+  const shown = (entries: ReadonlyArray<CommsInboxEntry>) =>
+    query ? entries.filter((entry) => matchesCommsFilter(entry.conversation, query)) : entries;
   const sections = [
-    { key: "unread", title: gt`Unread`, entries: props.inbox.unread },
+    { key: "unread", title: gt`Unread`, entries: shown(props.inbox.unread) },
     {
       key: "recent",
       title: gt({ context: "list section of recently active conversations" })`Recent`,
-      entries: props.inbox.recent,
+      entries: shown(props.inbox.recent),
     },
   ];
   const rows = sections.flatMap((section): Array<Row> =>
@@ -41,15 +50,10 @@ export function CommsInboxList(props: {
           ...section.entries.map((entry): Row => ({ type: "entry", entry })),
         ],
   );
-  const tags = {
-    slack: { label: "S", title: gt`Slack`, variant: "info" },
-    gmail: { label: "M", title: gt`Mail`, variant: "success" },
-  } as const;
   if (rows.length === 0) {
-    return props.pending ? null : (
-      <p className="px-3 py-2 text-xs text-muted-foreground">
-        <T>Nothing new.</T>
-      </p>
+    if (props.pending) return null;
+    return (
+      <CommsListNote>{query ? <T>No conversations match.</T> : <T>Nothing new.</T>}</CommsListNote>
     );
   }
   return (
@@ -57,20 +61,18 @@ export function CommsInboxList(props: {
       <LegendList<Row>
         data={rows}
         keyExtractor={rowKey}
-        estimatedItemSize={30}
+        extraData={props.selectedKey}
+        estimatedItemSize={44}
         drawDistance={300}
-        className="min-h-0 flex-1 overscroll-contain pb-2"
+        className="min-h-0 flex-1 overscroll-contain px-1.5 pb-2"
         renderItem={({ item }) =>
           item.type === "header" ? (
-            <h3 className="px-3 pt-2 pb-1 text-3xs font-medium tracking-wide text-muted-foreground uppercase">
-              {item.title}
-            </h3>
+            <CommsListHeading>{item.title}</CommsListHeading>
           ) : (
             <ConversationRow
               conversation={item.entry.conversation}
-              selected={false}
-              tag={tags[item.entry.source.kind]}
-              hint={hints.get(item.entry.source.id)}
+              selected={entryKey(item.entry) === props.selectedKey}
+              hint={props.sources.length > 1 ? hints.get(item.entry.source.id) : undefined}
               onSelect={() => props.onSelect(item.entry)}
             />
           )
