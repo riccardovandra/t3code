@@ -12486,7 +12486,7 @@
   "d2306cab0ea2aba4": "Filter conversations",
   "736dec64fe31829c": ["Loading ", ["names"], "…"],
   "aeebf1dcbbe9c260": "Added to composer. Review and send.",
-  "de721a16b78092a6": "Open a project thread to start a new one.",
+  "de721a16b78092a6": "Abre un hilo de un proyecto para iniciar uno nuevo.",
   "078c7222643081b4": ["Thread in ", ["name"]],
   "30452016a248782a": "(no subject)",
   "fd28adb5809fd128": ["Reply to ", ["name"], "…"],
@@ -12509,6 +12509,34 @@
   "541a4b81eb7708b6": "Responder",
   "349f2501fd32b160": "Responder a todos",
   "e896a4499ae6a3ea": "Guardar borrador",
+  "53f95b52ced494a7": "Esta conversación ya no está abierta. Abre un hilo e inténtalo de nuevo.",
+  "5777762ecd718ee3": "No se pudo abrir el nuevo hilo. Inténtalo de nuevo.",
+  "3e4d5575410c42d4": "T3 Code no pudo leer estos mensajes. Inténtalo de nuevo con menos.",
+  "a023270f4d4f383e": "UP Comms",
+  "15e2a579ba52681f": "UP Comms",
+  "4273d47598e85c19": "UP Comms no se puede abrir aquí",
+  "e0d4b280c7a76497": "No se puede acceder a UP Comms",
+  "398f35366cfdb67b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " respondió, pero no se abrió en este panel. Si es tu UP Comms, añade ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " a su ajuste FRAME_ANCESTORS e inténtalo de nuevo."
+  ],
+  "188be51d7cecc739": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " no respondió. Comprueba que esté en marcha y que su dirección en Ajustes sea correcta, e inténtalo de nuevo."
+  ],
+  "ac2b8c939e6cb51b": "Abrir en el navegador",
+  "a6b134a328f33649": "Cambiar dirección",
   "98d972592024c01a": "No se pudo abrir el enlace",
   "66c2203e8ec53f5e": "No se pudo añadir el backend",
   "54012076139dd46f": "No se pudo añadir el backend.",
@@ -14019,7 +14047,6 @@
     },
     " se descargó en su lugar."
   ],
-  "ac2b8c939e6cb51b": "Abrir en el navegador",
   "193d5c0bdab38589": "Descargar",
   "b1343b62b1b140cc": "No se puede acceder a este sitio",
   "931f5dd977eb31b5": [
@@ -21504,9 +21531,14 @@
   "4963b0619c1b9c37": "Conecta un entorno para configurar UP Docs.",
   "0074c3875b7d3964": "Webhooks",
   "ed2766bcd17e56b3": "Dirección HTTPS que reenvía /api/hooks a este entorno, como un Tailscale Funnel o un proxy inverso. Las URL de webhook se muestran en ella salvo que T3 Connect proporcione una. Déjala vacía para usar la dirección local.",
-  "d76e2d0704e9ab7a": "Restablecer la dirección pública del webhook",
   "25787091281a6b17": "Dirección pública del webhook",
+  "d76e2d0704e9ab7a": "Restablecer la dirección pública del webhook",
   "5450b07421d6a4ec": "No se guardó la dirección pública del webhook",
+  "04b2ee66fed3afae": "Dirección de tu UP Comms. La pestaña Comms lo muestra entonces junto al chat, con su propio inicio de sesión. Déjala vacía para usar el panel Comms integrado.",
+  "642ad4d9d204554c": "Dirección de UP Comms",
+  "2973b6610becae47": "Borrar la dirección de UP Comms",
+  "ab3f52b8119bb3dd": "No se guardó la dirección de UP Comms",
+  "53d966883ba68189": "Introduce una dirección HTTPS sin ruta, por ejemplo https://comms.example.com. HTTP solo funciona con localhost.",
   "a7eec67d6e09b64a": "Introduce la dirección de UP Docs, por ejemplo https://docs.example.com.",
   "460e4b3ce699cf2b": "Pega un token de API de los ajustes de UP Docs.",
   "900a0dac612cb23b": "¿Desconectar UP Docs? Los hilos nuevos pierden sus herramientas, el panel Docs pide conectarlo de nuevo y se elimina el token guardado. Tus documentos se quedan en UP Docs.",
@@ -21996,6 +22028,7 @@
   "5984818f07f6decd": "Animaciones de captura",
   "7d8c4fc69eb08bd8": "agentes cli codex claude cursor grok fx kiro opencode antigravity google iniciar sesión cerrar sesión instalar suscripción instancias autenticación clave de api modelos configuración binario ruta directorio de configuración codex_home shadow home endpoint argumentos variables de entorno nombre visible color de acento personalizado favorito oculto compactación automática sesiones nativas importar reanudar",
   "d159679dac83dee1": "up docs cloud documentos alojados editor api token url agentes panel docs",
+  "f8fdccbc172772e8": "up comms bandeja de entrada correo gmail slack whatsapp telegram signal chat dirección url",
   "7e82bd02eda5eb5b": "Conmutación por límite de uso",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",

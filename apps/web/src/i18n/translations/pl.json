@@ -13539,7 +13539,7 @@
   "d2306cab0ea2aba4": "Filter conversations",
   "736dec64fe31829c": ["Loading ", ["names"], "…"],
   "aeebf1dcbbe9c260": "Added to composer. Review and send.",
-  "de721a16b78092a6": "Open a project thread to start a new one.",
+  "de721a16b78092a6": "Otwórz wątek projektu, aby rozpocząć nowy.",
   "078c7222643081b4": ["Thread in ", ["name"]],
   "30452016a248782a": "(no subject)",
   "fd28adb5809fd128": ["Reply to ", ["name"], "…"],
@@ -13562,6 +13562,34 @@
   "541a4b81eb7708b6": "Odpowiedz",
   "349f2501fd32b160": "Odpowiedz wszystkim",
   "e896a4499ae6a3ea": "Zapisz wersję roboczą",
+  "53f95b52ced494a7": "Ta rozmowa nie jest już otwarta. Otwórz wątek i spróbuj ponownie.",
+  "5777762ecd718ee3": "Nie udało się otworzyć nowego wątku. Spróbuj ponownie.",
+  "3e4d5575410c42d4": "T3 Code nie mógł odczytać tych wiadomości. Spróbuj ponownie z mniejszą ich liczbą.",
+  "a023270f4d4f383e": "UP Comms",
+  "15e2a579ba52681f": "UP Comms",
+  "4273d47598e85c19": "Nie można tu otworzyć UP Comms",
+  "e0d4b280c7a76497": "Nie można połączyć się z UP Comms",
+  "398f35366cfdb67b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " odpowiada, ale nie otwiera się w tym panelu. Jeśli to twoje UP Comms, dodaj ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " do jego ustawienia FRAME_ANCESTORS, a potem spróbuj ponownie."
+  ],
+  "188be51d7cecc739": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " nie odpowiada. Sprawdź, czy działa i czy jego adres w Ustawieniach jest poprawny, a potem spróbuj ponownie."
+  ],
+  "ac2b8c939e6cb51b": "Otwórz w przeglądarce",
+  "a6b134a328f33649": "Zmień adres",
   "98d972592024c01a": "Nie udało się otworzyć linku",
   "66c2203e8ec53f5e": "Nie udało się dodać backendu",
   "54012076139dd46f": "Nie udało się dodać backendu.",
@@ -15132,7 +15160,6 @@
     },
     " pobrano zamiast tego."
   ],
-  "ac2b8c939e6cb51b": "Otwórz w przeglądarce",
   "193d5c0bdab38589": "Pobierz",
   "b1343b62b1b140cc": "Nie można połączyć się z tą witryną",
   "931f5dd977eb31b5": [
@@ -23010,9 +23037,14 @@
   "4963b0619c1b9c37": "Połącz środowisko, aby skonfigurować UP Docs.",
   "0074c3875b7d3964": "Webhooki",
   "ed2766bcd17e56b3": "Adres HTTPS, który przekazuje /api/hooks do tego środowiska, np. Tailscale Funnel lub odwrotne proxy. Adresy URL webhooków są na nim pokazywane, chyba że T3 Connect poda własny. Pozostaw puste, aby użyć adresu lokalnego.",
-  "d76e2d0704e9ab7a": "Resetuj publiczny adres webhooka",
   "25787091281a6b17": "Publiczny adres webhooka",
+  "d76e2d0704e9ab7a": "Resetuj publiczny adres webhooka",
   "5450b07421d6a4ec": "Nie zapisano publicznego adresu webhooka",
+  "04b2ee66fed3afae": "Adres twojego UP Comms. Karta Comms pokazuje je wtedy obok czatu, z własnym logowaniem. Zostaw puste, aby używać wbudowanego panelu Comms.",
+  "642ad4d9d204554c": "Adres UP Comms",
+  "2973b6610becae47": "Wyczyść adres UP Comms",
+  "ab3f52b8119bb3dd": "Nie zapisano adresu UP Comms",
+  "53d966883ba68189": "Wpisz adres HTTPS bez ścieżki, na przykład https://comms.example.com. HTTP działa tylko dla localhost.",
   "a7eec67d6e09b64a": "Wpisz adres UP Docs, na przykład https://docs.example.com.",
   "460e4b3ce699cf2b": "Wklej token API z ustawień UP Docs.",
   "900a0dac612cb23b": "Rozłączyć UP Docs? Nowe wątki stracą jego narzędzia, panel Docs poprosi o ponowne połączenie, a zapisany token zostanie usunięty. Twoje dokumenty zostaną w UP Docs.",
@@ -23515,6 +23547,7 @@
   "5984818f07f6decd": "Animacje przechwytywania",
   "7d8c4fc69eb08bd8": "agenci cli codex claude cursor grok fx kiro opencode antigravity google zaloguj się wyloguj się instalacja subskrypcja instancje uwierzytelnianie klucz api modele konfiguracja ścieżka binarna katalog konfiguracji codex_home shadow home punkt końcowy argumenty zmienne środowiskowe nazwa wyświetlana kolor akcentu własne ulubione ukryte auto compact natywne sesje import wznów",
   "d159679dac83dee1": "up docs cloud hostowane dokumenty edytor api token url agenci panel docs",
+  "f8fdccbc172772e8": "up comms skrzynka odbiorcza poczta gmail slack whatsapp telegram signal czat adres url",
   "7e82bd02eda5eb5b": "Przełączanie po limicie użycia",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",

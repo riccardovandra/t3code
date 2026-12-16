@@ -70,7 +70,7 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
     case "comms":
       return (
         surface.id === "comms" &&
-        [surface.sourceId, surface.conversationId, surface.threadId].every(
+        [surface.sourceId, surface.conversationId, surface.threadId, surface.path].every(
           (value) => value === undefined || typeof value === "string",
         )
       );

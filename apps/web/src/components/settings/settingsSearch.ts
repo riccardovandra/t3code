@@ -1244,6 +1244,15 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("up docs cloud hosted documents editor api token url agents docs panel")],
   },
   {
+    id: "up-comms",
+    title: msg("UP Comms"),
+    to: "/settings/up-extensions",
+    targetId: "up-comms",
+    scope: "environment",
+    searchTerms: [msg("up comms inbox mail gmail slack whatsapp telegram signal chat address url")],
+    providerSettingsOnly: true,
+  },
+  {
     id: "usage-limit-failover",
     title: msg("Usage limit failover"),
     to: "/settings/up-extensions",

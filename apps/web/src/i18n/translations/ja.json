@@ -11938,7 +11938,7 @@
   "d2306cab0ea2aba4": "Filter conversations",
   "736dec64fe31829c": ["Loading ", ["names"], "…"],
   "aeebf1dcbbe9c260": "Added to composer. Review and send.",
-  "de721a16b78092a6": "Open a project thread to start a new one.",
+  "de721a16b78092a6": "新しいスレッドを開始するには、プロジェクトのスレッドを開いてください。",
   "078c7222643081b4": ["Thread in ", ["name"]],
   "30452016a248782a": "(no subject)",
   "fd28adb5809fd128": ["Reply to ", ["name"], "…"],
@@ -11961,6 +11961,34 @@
   "541a4b81eb7708b6": "返信",
   "349f2501fd32b160": "全員に返信",
   "e896a4499ae6a3ea": "下書きを保存",
+  "53f95b52ced494a7": "この会話はもう開かれていません。スレッドを開いてから、もう一度お試しください。",
+  "5777762ecd718ee3": "新しいスレッドを開けませんでした。もう一度お試しください。",
+  "3e4d5575410c42d4": "T3 Code はこれらのメッセージを読み取れませんでした。件数を減らして、もう一度お試しください。",
+  "a023270f4d4f383e": "UP Comms",
+  "15e2a579ba52681f": "UP Comms",
+  "4273d47598e85c19": "ここでは UP Comms を開けません",
+  "e0d4b280c7a76497": "UP Comms に接続できません",
+  "398f35366cfdb67b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " は応答しましたが、このパネルでは開けませんでした。ご自身の UP Comms であれば、その FRAME_ANCESTORS 設定に ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " を追加してから、もう一度お試しください。"
+  ],
+  "188be51d7cecc739": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " から応答がありません。動作していることと、設定のアドレスが正しいことを確認してから、もう一度お試しください。"
+  ],
+  "ac2b8c939e6cb51b": "ブラウザーで開く",
+  "a6b134a328f33649": "アドレスを変更",
   "98d972592024c01a": "リンクを開けませんでした",
   "66c2203e8ec53f5e": "バックエンドを追加できませんでした",
   "54012076139dd46f": "バックエンドを追加できませんでした。",
@@ -13427,7 +13455,6 @@
     },
     " から) は代わりにダウンロードされました。"
   ],
-  "ac2b8c939e6cb51b": "ブラウザーで開く",
   "193d5c0bdab38589": "ダウンロード",
   "b1343b62b1b140cc": "このサイトにアクセスできません",
   "931f5dd977eb31b5": [
@@ -20585,9 +20612,14 @@
   "4963b0619c1b9c37": "UP Docs を設定するには環境を接続してください。",
   "0074c3875b7d3964": "Webhook",
   "ed2766bcd17e56b3": "/api/hooks をこの環境に転送する HTTPS アドレス (Tailscale Funnel やリバースプロキシなど)。T3 Connect が URL を提供しない限り、Webhook URL はこのアドレスで表示されます。ローカルアドレスを使う場合は空欄のままにします。",
-  "d76e2d0704e9ab7a": "公開 Webhook アドレスをリセット",
   "25787091281a6b17": "公開 Webhook アドレス",
+  "d76e2d0704e9ab7a": "公開 Webhook アドレスをリセット",
   "5450b07421d6a4ec": "公開 Webhook アドレスを保存できませんでした",
+  "04b2ee66fed3afae": "UP Comms のアドレスです。設定すると、Comms タブでチャットの横に表示されます。サインインは UP Comms 側で行います。空のままにすると、内蔵の Comms パネルを使います。",
+  "642ad4d9d204554c": "UP Comms のアドレス",
+  "2973b6610becae47": "UP Comms のアドレスを消去",
+  "ab3f52b8119bb3dd": "UP Comms のアドレスを保存できませんでした",
+  "53d966883ba68189": "パスを含まない HTTPS アドレスを入力してください(例: https://comms.example.com)。HTTP は localhost でのみ使えます。",
   "a7eec67d6e09b64a": "UP Docs のアドレスを入力してください(例: https://docs.example.com)。",
   "460e4b3ce699cf2b": "UP Docs の設定で作成した API トークンを貼り付けてください。",
   "900a0dac612cb23b": "UP Docs を切断しますか？新しいスレッドではそのツールが使えなくなり、Docs パネルは再接続を求め、保存されたトークンは削除されます。ドキュメントは UP Docs に残ります。",
@@ -21088,6 +21120,7 @@
   "5984818f07f6decd": "キャプチャのアニメーション",
   "7d8c4fc69eb08bd8": "エージェント CLI Codex Claude Cursor Grok fx Kiro OpenCode Antigravity Google サインイン サインアウト インストール サブスクリプション インスタンス 認証 API キー モデル 構成 バイナリ パス 構成ディレクトリ CODEX_HOME シャドウホーム エンドポイント 引数 環境変数 表示名 アクセントカラー カスタム お気に入り 非表示 自動圧縮 ネイティブセッション インポート 再開 agents",
   "d159679dac83dee1": "up docs cloud ホスト ドキュメント エディター api トークン url エージェント docs パネル",
+  "f8fdccbc172772e8": "up comms 受信トレイ メール gmail slack whatsapp telegram signal チャット アドレス url",
   "7e82bd02eda5eb5b": "使用量上限時のフェイルオーバー",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",

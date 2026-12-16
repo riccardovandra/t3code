@@ -9,6 +9,7 @@ import {
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
   type EnvironmentId,
+  normalizeUpCommsUrl,
   normalizeWebhookPublicBaseUrl,
   WEBHOOK_PUBLIC_BASE_URL_INVALID,
 } from "@t3tools/contracts";
@@ -52,6 +53,7 @@ export function UpExtensionsSettings() {
             key={environment.environmentId}
             environmentId={environment.environmentId}
           />
+          <UpCommsSection />
           <UsageLimitFailoverSection
             key={`failover:${environment.environmentId}`}
             environmentId={environment.environmentId}
@@ -96,63 +98,115 @@ function UsageLimitFailoverSection({ environmentId }: { readonly environmentId: 
 
 function WebhookPublicBaseUrlSection() {
   const gt = useGT();
+  return (
+    <OriginSettingSection
+      title={gt`Webhooks`}
+      searchId="webhook-public-url"
+      settingKey="webhookPublicBaseUrl"
+      normalize={normalizeWebhookPublicBaseUrl}
+      description={gt`HTTPS address that forwards /api/hooks to this environment, such as a Tailscale Funnel or reverse proxy. Webhook URLs are shown on it unless T3 Connect gives one. Leave empty for the local address.`}
+      inputLabel={gt`Public webhook address`}
+      resetLabel={gt`Reset public webhook address`}
+      placeholder="https://example.com:8443"
+      invalidTitle={gt`Public webhook address not saved`}
+      invalidDescription={WEBHOOK_PUBLIC_BASE_URL_INVALID}
+    />
+  );
+}
+
+/** Where the Comms tab finds UP Comms. No token: the app signs in by itself inside its frame. */
+function UpCommsSection() {
+  const gt = useGT();
+  return (
+    <OriginSettingSection
+      title={gt`UP Comms`}
+      searchId="up-comms"
+      settingKey="upCommsUrl"
+      normalize={normalizeUpCommsUrl}
+      description={gt`Address of your UP Comms. The Comms tab then shows it beside the chat, with its own sign-in. Leave empty for the built-in Comms panel.`}
+      inputLabel={gt`UP Comms address`}
+      resetLabel={gt`Clear UP Comms address`}
+      placeholder="https://comms.example.com"
+      invalidTitle={gt`UP Comms address not saved`}
+      invalidDescription={gt`Enter an HTTPS address without a path, such as https://comms.example.com. HTTP works only for localhost.`}
+    />
+  );
+}
+
+/** An environment setting that holds one web origin, or nothing. Saved when the field loses focus. */
+function OriginSettingSection(props: {
+  readonly title: string;
+  readonly searchId: "webhook-public-url" | "up-comms";
+  /** Also the capability of a server that stores it; hidden while a selected one does not. */
+  readonly settingKey: "webhookPublicBaseUrl" | "upCommsUrl";
+  readonly normalize: (value: string) => string | null;
+  readonly description: string;
+  readonly inputLabel: string;
+  readonly resetLabel: string;
+  readonly placeholder: string;
+  readonly invalidTitle: string;
+  readonly invalidDescription: string;
+}) {
+  const { settingKey } = props;
   const searchableSetting = useSearchableSetting();
   const { scope, connectedEnvironments, targets } = useSettingsScope();
-  const settings = useScopedSettings();
+  const saved = useScopedSettings()[settingKey];
   const updateSettings = useUpdateScopedSettings();
   if (
     scope.kind === "project" ||
     scope.kind === "checkout" ||
     connectedEnvironments.length === 0 ||
     connectedEnvironments.some(
-      (environment) =>
-        environment.serverConfig?.environment.capabilities.webhookPublicBaseUrl !== true,
+      (environment) => environment.serverConfig?.environment.capabilities[settingKey] !== true,
     )
   )
     return null;
   const scopeKey = targets.map((target) => target.environmentId).join(",");
 
   return (
-    <SettingsSection title={gt`Webhooks`}>
+    <SettingsSection title={props.title}>
       <SettingsRow
-        {...searchableSetting("webhook-public-url")}
-        description={gt`HTTPS address that forwards /api/hooks to this environment, such as a Tailscale Funnel or reverse proxy. Webhook URLs are shown on it unless T3 Connect gives one. Leave empty for the local address.`}
+        {...searchableSetting(props.searchId)}
+        description={props.description}
         serverScoped
-        settingKeys={["webhookPublicBaseUrl"]}
+        settingKeys={[settingKey]}
         resetAction={
-          settings.webhookPublicBaseUrl !== "" ? (
+          saved !== "" ? (
             <SettingResetButton
-              ariaLabel={gt`Reset public webhook address`}
-              onClick={() => updateSettings({ webhookPublicBaseUrl: "" })}
+              ariaLabel={props.resetLabel}
+              onClick={() => updateSettings({ [settingKey]: "" })}
             />
           ) : null
         }
         control={
           <Input
-            key={`${scopeKey}:${settings.webhookPublicBaseUrl}`}
-            aria-label={gt`Public webhook address`}
+            key={`${scopeKey}:${saved}`}
+            aria-label={props.inputLabel}
             type="url"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="https://example.com:8443"
-            defaultValue={settings.webhookPublicBaseUrl}
+            placeholder={props.placeholder}
+            defaultValue={saved}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
             onBlur={(event) => {
               const value = event.target.value.trim();
-              if (value === settings.webhookPublicBaseUrl) return;
-              const origin = value === "" ? "" : normalizeWebhookPublicBaseUrl(value);
+              if (value === saved) return;
+              const origin = value === "" ? "" : props.normalize(value);
               if (origin === null) {
-                event.target.value = settings.webhookPublicBaseUrl;
+                event.target.value = saved;
                 toastManager.add(
                   stackedThreadToast({
                     type: "error",
-                    title: gt`Public webhook address not saved`,
-                    description: WEBHOOK_PUBLIC_BASE_URL_INVALID,
+                    title: props.invalidTitle,
+                    description: props.invalidDescription,
                   }),
                 );
                 return;
               }
               event.target.value = origin;
-              updateSettings({ webhookPublicBaseUrl: origin });
+              updateSettings({ [settingKey]: origin });
             }}
           />
         }

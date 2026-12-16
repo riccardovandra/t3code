@@ -310,7 +310,7 @@ import { filesystemEnvironment } from "../state/filesystem";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 import { useEnvironmentScope } from "~/state/session";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "../state/server";
-import { useCommsSources } from "./comms/useCommsSources";
+import { useCommsAvailable } from "./comms/useCommsSources";
 import { holdBrowserTraceUploads } from "../state/browserTraceUpload";
 import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { environmentThreadDetails, threadEnvironment } from "../state/threads";
@@ -2834,7 +2834,7 @@ export default function ChatView(props: ChatViewProps) {
         branchPullRequest: activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest,
       })
     : null;
-  const commsAvailable = useCommsSources(activeThreadRef?.environmentId ?? null).sources.length > 0;
+  const commsAvailable = useCommsAvailable(activeThreadRef?.environmentId ?? null);
   const {
     activateAdjacentRightPanelSurfaceStable,
     activateRightPanelSurfaceStable,

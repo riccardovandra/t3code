@@ -115,6 +115,26 @@ describe("rightPanelStore", () => {
     }
   });
 
+  it("keeps where UP Comms was in each Comms tab, beside the built-in panel's place", () => {
+    const store = useRightPanelStore.getState();
+    store.open(refA, "comms");
+    store.selectComms(refA, { sourceId: "slack-work" });
+    store.selectCommsPath(refA, "/s/all/gmail%3A1/t1");
+    store.open(refB, "comms");
+    store.selectCommsPath(refB, "/settings");
+    const persisted = useRightPanelStore.persist.getOptions().partialize!(
+      useRightPanelStore.getState(),
+    );
+    const { byThreadKey } = migratePersistedRightPanelState(persisted);
+    const base = { id: "comms", kind: "comms", sourceId: "slack-work" };
+    expect(selectThreadRightPanelState(byThreadKey, refA).surfaces).toEqual([
+      { ...base, path: "/s/all/gmail%3A1/t1" },
+    ]);
+    expect(selectThreadRightPanelState(byThreadKey, refB).surfaces).toEqual([
+      { ...base, path: "/settings" },
+    ]);
+  });
+
   it("drops a saved Comms thread or conversation whose parent is missing", () => {
     const migrate = (surface: Record<string, unknown>) =>
       migratePersistedRightPanelState({
@@ -128,6 +148,7 @@ describe("rightPanelStore", () => {
     expect(migrate({ sourceId: "s", threadId: "1.2", conversationId: 4 })).toEqual([
       { id: "comms", kind: "comms", sourceId: "s" },
     ]);
+    expect(migrate({ path: "//evil.example" })).toEqual([{ id: "comms", kind: "comms" }]);
   });
 
   it("moves Docs tabs saved by the old file panel into Docs Cloud", () => {

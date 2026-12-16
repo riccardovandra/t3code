@@ -12522,7 +12522,7 @@
   "d2306cab0ea2aba4": "Filter conversations",
   "736dec64fe31829c": ["Loading ", ["names"], "…"],
   "aeebf1dcbbe9c260": "Added to composer. Review and send.",
-  "de721a16b78092a6": "Open a project thread to start a new one.",
+  "de721a16b78092a6": "Abra uma thread de projeto para iniciar uma nova.",
   "078c7222643081b4": ["Thread in ", ["name"]],
   "30452016a248782a": "(no subject)",
   "fd28adb5809fd128": ["Reply to ", ["name"], "…"],
@@ -12545,6 +12545,34 @@
   "541a4b81eb7708b6": "Responder",
   "349f2501fd32b160": "Responder a todos",
   "e896a4499ae6a3ea": "Salvar rascunho",
+  "53f95b52ced494a7": "Esta conversa não está mais aberta. Abra uma thread e tente novamente.",
+  "5777762ecd718ee3": "Não foi possível abrir a nova thread. Tente novamente.",
+  "3e4d5575410c42d4": "O T3 Code não conseguiu ler estas mensagens. Tente novamente com menos mensagens.",
+  "a023270f4d4f383e": "UP Comms",
+  "15e2a579ba52681f": "UP Comms",
+  "4273d47598e85c19": "Não é possível abrir o UP Comms aqui",
+  "e0d4b280c7a76497": "Não foi possível acessar o UP Comms",
+  "398f35366cfdb67b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " respondeu, mas não abriu neste painel. Se for o seu UP Comms, adicione ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " à configuração FRAME_ANCESTORS dele e tente novamente."
+  ],
+  "188be51d7cecc739": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " não respondeu. Verifique se ele está em execução e se o endereço em Configurações está correto e tente novamente."
+  ],
+  "ac2b8c939e6cb51b": "Abrir no navegador",
+  "a6b134a328f33649": "Alterar endereço",
   "98d972592024c01a": "Não foi possível abrir o link",
   "66c2203e8ec53f5e": "Não foi possível adicionar o backend",
   "54012076139dd46f": "Falha ao adicionar o backend.",
@@ -14045,7 +14073,6 @@
     },
     " foi baixado."
   ],
-  "ac2b8c939e6cb51b": "Abrir no navegador",
   "193d5c0bdab38589": "Baixar",
   "b1343b62b1b140cc": "Não é possível acessar este site",
   "931f5dd977eb31b5": [
@@ -21526,9 +21553,14 @@
   "4963b0619c1b9c37": "Conecte um ambiente para configurar o UP Docs.",
   "0074c3875b7d3964": "Webhooks",
   "ed2766bcd17e56b3": "Endereço HTTPS que encaminha /api/hooks para este ambiente, como um Tailscale Funnel ou um proxy reverso. As URLs de webhook são exibidas nele, a menos que o T3 Connect forneça uma. Deixe vazio para usar o endereço local.",
-  "d76e2d0704e9ab7a": "Redefinir endereço público do webhook",
   "25787091281a6b17": "Endereço público do webhook",
+  "d76e2d0704e9ab7a": "Redefinir endereço público do webhook",
   "5450b07421d6a4ec": "Endereço público do webhook não salvo",
+  "04b2ee66fed3afae": "Endereço do seu UP Comms. A aba Comms passa a mostrá-lo ao lado do chat, com login próprio. Deixe em branco para usar o painel Comms integrado.",
+  "642ad4d9d204554c": "Endereço do UP Comms",
+  "2973b6610becae47": "Limpar endereço do UP Comms",
+  "ab3f52b8119bb3dd": "Endereço do UP Comms não salvo",
+  "53d966883ba68189": "Digite um endereço HTTPS sem caminho, como https://comms.example.com. HTTP funciona apenas para localhost.",
   "a7eec67d6e09b64a": "Digite o endereço do UP Docs, como https://docs.example.com.",
   "460e4b3ce699cf2b": "Cole um token de API das configurações do UP Docs.",
   "900a0dac612cb23b": "Desconectar o UP Docs? Novas conversas perdem as ferramentas dele, o painel Docs pede para conectar de novo e o token salvo é excluído. Seus documentos continuam no UP Docs.",
@@ -22027,6 +22059,7 @@
   "5984818f07f6decd": "Animações de captura",
   "7d8c4fc69eb08bd8": "agentes cli codex claude cursor grok fx kiro opencode antigravity google entrar sair instalar assinatura instâncias autenticação chave de api modelos configuração caminho do binário diretório de configuração codex_home shadow home endpoint argumentos variáveis de ambiente nome de exibição cor de destaque personalizado favorito oculto compactação automática sessões nativas importar retomar",
   "d159679dac83dee1": "up docs cloud documentos hospedados editor api token url agentes painel docs",
+  "f8fdccbc172772e8": "up comms caixa de entrada e-mail gmail slack whatsapp telegram signal chat endereço url",
   "7e82bd02eda5eb5b": "Failover por limite de uso",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",

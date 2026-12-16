@@ -132,6 +132,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   worktreesDirectory: Schema.optionalKey(Schema.Boolean),
   /** Honors the webhookPublicBaseUrl setting; hide the field where it is absent. */
   webhookPublicBaseUrl: Schema.optionalKey(Schema.Boolean),
+  /** Stores the upCommsUrl setting; hide the field where it is absent. */
+  upCommsUrl: Schema.optionalKey(Schema.Boolean),
   /** Sent by macOS servers, which honor the fastWorktreeCheckout setting. */
   fastWorktreeCheckout: Schema.optionalKey(Schema.Boolean),
   threadAutoSettlementScope: Schema.optionalKey(Schema.Boolean),
