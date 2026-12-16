@@ -298,6 +298,10 @@
       "types": "./src/docsCloudLocalComments.ts",
       "default": "./src/docsCloudLocalComments.ts"
     },
+    "./up-comms-embed": {
+      "types": "./src/upCommsEmbed.ts",
+      "default": "./src/upCommsEmbed.ts"
+    },
     "./webhook-address": {
       "types": "./src/webhookAddress.ts",
       "default": "./src/webhookAddress.ts"

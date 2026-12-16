@@ -393,6 +393,15 @@ const WebhookPublicBaseUrlPatch = TrimmedString.check(
   ),
 );
 
+/** Where UP Comms runs. The same rule as the webhook address: HTTPS, or HTTP on this computer. */
+export const normalizeUpCommsUrl = (value: string): string | null =>
+  normalizeWebhookPublicBaseUrl(value);
+const UpCommsUrlPatch = TrimmedString.check(
+  Schema.makeFilter((value: string) => value === "" || normalizeUpCommsUrl(value) !== null, {
+    message: "Enter an HTTPS origin without a path, such as https://comms.example.com.",
+  }),
+);
+
 export const LoadBalancingWeights = Schema.Record(
   TrimmedNonEmptyString,
   Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
@@ -1500,6 +1509,8 @@ export const ServerSettings = Schema.Struct({
   worktreesDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /** Public origin shown in webhook URLs when T3 Connect gives none. Lenient here; invalid values are ignored. */
   webhookPublicBaseUrl: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** UP Comms' origin, shown in the Comms tab; empty keeps the built-in panel. Lenient here, as above. */
+  upCommsUrl: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /** macOS only, Labs beta: clone new worktrees from a cached checkout instead of writing every file. */
   fastWorktreeCheckout: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Server-maintained history keeps old worktrees eligible for cleanup and review diffs. */
@@ -2276,6 +2287,7 @@ export const ServerSettingsPatch = Schema.Struct({
   ),
   worktreesDirectory: Schema.optionalKey(TrimmedString),
   webhookPublicBaseUrl: Schema.optionalKey(WebhookPublicBaseUrlPatch),
+  upCommsUrl: Schema.optionalKey(UpCommsUrlPatch),
   fastWorktreeCheckout: Schema.optionalKey(Schema.Boolean),
   responseStreamingMode: Schema.optionalKey(ResponseStreamingMode),
   agentFeedback: Schema.optionalKey(Schema.Struct({ mode: AgentFeedbackMode })),

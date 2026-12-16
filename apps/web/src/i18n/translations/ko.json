@@ -11792,7 +11792,7 @@
   "d2306cab0ea2aba4": "Filter conversations",
   "736dec64fe31829c": ["Loading ", ["names"], "…"],
   "aeebf1dcbbe9c260": "Added to composer. Review and send.",
-  "de721a16b78092a6": "Open a project thread to start a new one.",
+  "de721a16b78092a6": "새 스레드를 시작하려면 프로젝트 스레드를 여세요.",
   "078c7222643081b4": ["Thread in ", ["name"]],
   "30452016a248782a": "(no subject)",
   "fd28adb5809fd128": ["Reply to ", ["name"], "…"],
@@ -11815,6 +11815,34 @@
   "541a4b81eb7708b6": "답장",
   "349f2501fd32b160": "전체 답장",
   "e896a4499ae6a3ea": "초안 저장",
+  "53f95b52ced494a7": "이 대화는 더 이상 열려 있지 않습니다. 스레드를 열고 다시 시도하세요.",
+  "5777762ecd718ee3": "새 스레드를 열지 못했습니다. 다시 시도하세요.",
+  "3e4d5575410c42d4": "T3 Code에서 이 메시지를 읽지 못했습니다. 메시지 수를 줄여 다시 시도하세요.",
+  "a023270f4d4f383e": "UP Comms",
+  "15e2a579ba52681f": "UP Comms",
+  "4273d47598e85c19": "여기에서 UP Comms를 열 수 없습니다",
+  "e0d4b280c7a76497": "UP Comms에 연결할 수 없습니다",
+  "398f35366cfdb67b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "에서 응답했지만 이 패널에서 열리지 않았습니다. 본인의 UP Comms라면 FRAME_ANCESTORS 설정에 ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "을(를) 추가한 후 다시 시도하세요."
+  ],
+  "188be51d7cecc739": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "에서 응답이 없습니다. 실행 중인지, 설정의 주소가 올바른지 확인한 후 다시 시도하세요."
+  ],
+  "ac2b8c939e6cb51b": "브라우저에서 열기",
+  "a6b134a328f33649": "주소 변경",
   "98d972592024c01a": "링크를 열 수 없습니다",
   "66c2203e8ec53f5e": "백엔드를 추가할 수 없습니다",
   "54012076139dd46f": "백엔드를 추가하지 못했습니다.",
@@ -13266,7 +13294,6 @@
     },
     "에서 대신 다운로드되었습니다."
   ],
-  "ac2b8c939e6cb51b": "브라우저에서 열기",
   "193d5c0bdab38589": "다운로드",
   "b1343b62b1b140cc": "사이트에 연결할 수 없음",
   "931f5dd977eb31b5": [
@@ -20443,9 +20470,14 @@
   "4963b0619c1b9c37": "UP Docs를 설정하려면 환경을 연결하세요.",
   "0074c3875b7d3964": "웹훅",
   "ed2766bcd17e56b3": "/api/hooks를 이 환경으로 전달하는 HTTPS 주소입니다(예: Tailscale Funnel 또는 리버스 프록시). T3 Connect가 URL을 제공하지 않으면 웹훅 URL이 이 주소로 표시됩니다. 로컬 주소를 사용하려면 비워 두세요.",
-  "d76e2d0704e9ab7a": "공개 웹훅 주소 재설정",
   "25787091281a6b17": "공개 웹훅 주소",
+  "d76e2d0704e9ab7a": "공개 웹훅 주소 재설정",
   "5450b07421d6a4ec": "공개 웹훅 주소를 저장하지 못했습니다",
+  "04b2ee66fed3afae": "UP Comms 주소입니다. 설정하면 Comms 탭에서 채팅 옆에 표시되며, 로그인은 UP Comms에서 따로 합니다. 비워 두면 기본 제공 Comms 패널을 사용합니다.",
+  "642ad4d9d204554c": "UP Comms 주소",
+  "2973b6610becae47": "UP Comms 주소 지우기",
+  "ab3f52b8119bb3dd": "UP Comms 주소를 저장하지 못했습니다",
+  "53d966883ba68189": "경로 없이 HTTPS 주소를 입력하세요(예: https://comms.example.com). HTTP는 localhost에서만 사용할 수 있습니다.",
   "a7eec67d6e09b64a": "UP Docs 주소를 입력하세요(예: https://docs.example.com).",
   "460e4b3ce699cf2b": "UP Docs 설정에서 만든 API 토큰을 붙여넣으세요.",
   "900a0dac612cb23b": "UP Docs 연결을 끊을까요? 새 스레드에서는 해당 도구를 쓸 수 없고, Docs 패널은 다시 연결하라고 안내하며, 저장된 토큰은 삭제됩니다. 문서는 UP Docs에 그대로 남습니다.",
@@ -20940,6 +20972,7 @@
   "5984818f07f6decd": "캡처 애니메이션",
   "7d8c4fc69eb08bd8": "에이전트 CLI Codex Claude Cursor Grok fx Kiro OpenCode Antigravity Google 로그인 로그아웃 설치 구독 인스턴스 인증 API 키 모델 구성 바이너리 경로 구성 디렉터리 codex_home 섀도 홈 엔드포인트 인수 환경 변수 표시 이름 강조 색상 사용자 지정 즐겨찾기 숨김 자동 압축 네이티브 세션 가져오기 재개",
   "d159679dac83dee1": "up docs cloud 호스팅 문서 편집기 api 토큰 url 에이전트 docs 패널",
+  "f8fdccbc172772e8": "up comms 받은편지함 메일 gmail slack whatsapp telegram signal 채팅 주소 url",
   "7e82bd02eda5eb5b": "사용량 한도 페일오버",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",

@@ -95,6 +95,22 @@ it("refuses a webhook public address patch that is not an origin, but still load
     "nonsense",
   );
 });
+
+it("takes only an https origin, or http on this computer, as the UP Comms address", () => {
+  for (const upCommsUrl of ["", "https://comms.example.com", "http://localhost:8840"]) {
+    expect(decodeServerSettingsPatch({ upCommsUrl })).toEqual({ upCommsUrl });
+  }
+  for (const upCommsUrl of [
+    "http://comms.example.com",
+    "https://comms.example.com/s/all",
+    "https://user:secret@comms.example.com",
+    "javascript:alert(1)",
+    "comms.example.com",
+  ]) {
+    expect(() => decodeServerSettingsPatch({ upCommsUrl })).toThrow();
+  }
+});
+
 describe("ServerSettings secret providers", () => {
   it("stores a provider environment secret reference in a layout older builds still decode", () => {
     const providerInstances = (secret: unknown) => ({

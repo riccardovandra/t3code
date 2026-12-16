@@ -31,6 +31,7 @@ import {
   type UsageSummaryInput,
   type WorkflowRunsSnapshot,
   WS_METHODS,
+  normalizeUpCommsUrl,
 } from "@t3tools/contracts";
 import {
   KEYBINDINGS_DEFAULTS_DIGEST,
@@ -1847,6 +1848,13 @@ export function createServerEnvironmentAtoms<R, E>(
       return settings === null ? undefined : docsCloudBaseUrl(settings.mcpServers);
     }).pipe(Atom.withLabel(`environment-data:server:docs-cloud-setup:${environmentId}`)),
   );
+  // Fork: UP Comms' origin, null when it is not set, undefined until settings load.
+  const upCommsSetupAtom = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make((get) => {
+      const settings = get(settingsValueAtom(environmentId));
+      return settings === null ? undefined : normalizeUpCommsUrl(settings.upCommsUrl);
+    }).pipe(Atom.withLabel(`environment-data:server:up-comms-setup:${environmentId}`)),
+  );
   const bumpMcpGateway = (registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
     Effect.sync(() => bumpMcpGatewayRevision(registry, environmentId));
   const lifecycleStateFamily = Atom.family((environmentId: EnvironmentId) =>
@@ -2016,6 +2024,7 @@ export function createServerEnvironmentAtoms<R, E>(
     updateStateAtom,
     settingsValueAtom,
     docsCloudSetupAtom,
+    upCommsSetupAtom,
     hiddenThreadTagsAtom,
     threadGroupsEnabledAtom,
     usageModelFilterAtom,

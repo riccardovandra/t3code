@@ -4,6 +4,7 @@ import {
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
+import { isEmbedPath } from "@t3tools/client-runtime/up-comms-embed";
 import { isLocalDocPath, localDocAppPath } from "@t3tools/shared/docsCloudLocal";
 import { msg } from "gt-react";
 import { create } from "zustand";
@@ -54,13 +55,15 @@ export interface DeviceTabTarget {
 
 /**
  * Where the Comms tab is: the list it shows (`view`, every source or one), and the
- * open conversation (a source, then a conversation, then a thread in it).
+ * open conversation (a source, then a conversation, then a thread in it). UP Comms, when
+ * it fills the tab, is at `path` instead, in its own routes.
  */
 export interface CommsLocation {
   view?: string;
   sourceId?: string;
   conversationId?: string;
   threadId?: string;
+  path?: string;
 }
 
 export const commsLocation = (value: {
@@ -68,6 +71,7 @@ export const commsLocation = (value: {
   readonly sourceId?: unknown;
   readonly conversationId?: unknown;
   readonly threadId?: unknown;
+  readonly path?: unknown;
 }): CommsLocation => {
   const view = typeof value.view === "string" ? value.view : undefined;
   const sourceId = typeof value.sourceId === "string" ? value.sourceId : undefined;
@@ -80,6 +84,7 @@ export const commsLocation = (value: {
     ...(sourceId ? { sourceId } : {}),
     ...(conversationId ? { conversationId } : {}),
     ...(threadId ? { threadId } : {}),
+    ...(isEmbedPath(value.path) ? { path: value.path } : {}),
   };
 };
 
@@ -261,6 +266,8 @@ interface RightPanelStoreState {
     automatic?: boolean,
   ) => void;
   selectComms: (ref: ScopedThreadRef, location: CommsLocation) => void;
+  /** Records where the embedded UP Comms navigated. */
+  selectCommsPath: (ref: ScopedThreadRef, path: string) => void;
   /** Where Comms was last, in any thread; a newly opened Comms tab starts there. */
   lastCommsLocation: CommsLocation;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
@@ -1210,6 +1217,20 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           })),
           lastCommsLocation: commsLocation(location),
+        })),
+      selectCommsPath: (ref, path) =>
+        set((state) => ({
+          ...automaticUpdate(state, scopedThreadKey(ref), (current) =>
+            current.surfaces.some((surface) => surface.kind === "comms" && surface.path !== path)
+              ? {
+                  ...current,
+                  surfaces: current.surfaces.map((surface) =>
+                    surface.kind === "comms" ? { ...surface, path } : surface,
+                  ),
+                }
+              : current,
+          ),
+          lastCommsLocation: { ...state.lastCommsLocation, path },
         })),
       openDevice: (ref, target, automatic = false) =>
         set((state) =>

@@ -21,7 +21,6 @@ import type { ShortcutMatchContext } from "../../keybindings";
 import { trackRequiredChunkLoad } from "../../lib/chunkReloadGuard";
 import type { SideChatParentPanel } from "../../lib/sideChatPane";
 import {
-  commsLocation,
   type FileTabMode,
   type RightPanelSurface,
   useRightPanelStore,
@@ -30,6 +29,7 @@ import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
 } from "../PersistentThreadTerminals";
+import { CommsSurfaceContent } from "../comms/CommsSurfaceContent";
 import { DocsSurfaceContent } from "../docs/DocsSurfaceContent";
 import { getConfiguredPreviewUrls } from "../preview/previewEmptyStateLogic";
 import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic";
@@ -43,9 +43,6 @@ import {
 
 const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
-);
-const CommsPanel = lazy(() =>
-  import("../comms/CommsPanel").then((module) => ({ default: module.CommsPanel })),
 );
 const DiffPanel = lazy(() => import("../DiffPanel"));
 const DevicePanel = lazy(() =>
@@ -130,18 +127,14 @@ export function RightPanelSurfaceContent(props: {
       );
     case "comms":
       return (
-        <Suspense fallback={null}>
-          <CommsPanel
-            key={scopedThreadKey(threadRef)}
-            environmentId={props.environmentId}
-            projectId={props.pullRequest.projectId}
-            composerDraftTarget={props.composerDraftTarget}
-            location={commsLocation(surface)}
-            onNavigate={(location) =>
-              useRightPanelStore.getState().selectComms(threadRef, location)
-            }
-          />
-        </Suspense>
+        <CommsSurfaceContent
+          surface={surface}
+          environmentId={props.environmentId}
+          threadRef={threadRef}
+          composerDraftTarget={props.composerDraftTarget}
+          projectId={props.pullRequest.projectId}
+          visible={visible}
+        />
       );
     case "preview":
       return (

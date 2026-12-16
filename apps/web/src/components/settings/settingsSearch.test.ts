@@ -117,6 +117,7 @@ describe("searchSettings", () => {
     });
     for (const [query, targetId] of [
       ["up docs token", "up-docs"],
+      ["up comms address", "up-comms"],
       ["usage limit failover", "usage-limit-failover"],
       ["public webhook address", "webhook-public-url"],
     ] as const) {

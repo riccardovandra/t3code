@@ -11555,7 +11555,7 @@
   "d2306cab0ea2aba4": "Filter conversations",
   "736dec64fe31829c": ["Loading ", ["names"], "…"],
   "aeebf1dcbbe9c260": "Added to composer. Review and send.",
-  "de721a16b78092a6": "Open a project thread to start a new one.",
+  "de721a16b78092a6": "打开一个项目线程即可开始新线程。",
   "078c7222643081b4": ["Thread in ", ["name"]],
   "30452016a248782a": "(no subject)",
   "fd28adb5809fd128": ["Reply to ", ["name"], "…"],
@@ -11578,6 +11578,34 @@
   "541a4b81eb7708b6": "回复",
   "349f2501fd32b160": "全部回复",
   "e896a4499ae6a3ea": "保存草稿",
+  "53f95b52ced494a7": "此对话已不再打开。请打开一个线程后重试。",
+  "5777762ecd718ee3": "无法打开新线程。请重试。",
+  "3e4d5575410c42d4": "T3 Code 无法读取这些消息。请减少消息数量后重试。",
+  "a023270f4d4f383e": "UP Comms",
+  "15e2a579ba52681f": "UP Comms",
+  "4273d47598e85c19": "无法在此处打开 UP Comms",
+  "e0d4b280c7a76497": "无法连接 UP Comms",
+  "398f35366cfdb67b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 有响应，但未能在此面板中打开。如果这是你的 UP Comms，请将 ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " 添加到它的 FRAME_ANCESTORS 设置，然后重试。"
+  ],
+  "188be51d7cecc739": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 没有响应。请检查它是否正在运行，以及设置中的地址是否正确，然后重试。"
+  ],
+  "ac2b8c939e6cb51b": "在浏览器中打开",
+  "a6b134a328f33649": "更改地址",
   "98d972592024c01a": "无法打开链接",
   "66c2203e8ec53f5e": "无法添加后端",
   "54012076139dd46f": "无法添加后端。",
@@ -13009,7 +13037,6 @@
     },
     "）已改为下载。"
   ],
-  "ac2b8c939e6cb51b": "在浏览器中打开",
   "193d5c0bdab38589": "下载",
   "b1343b62b1b140cc": "无法访问此网站",
   "931f5dd977eb31b5": [
@@ -20127,9 +20154,14 @@
   "4963b0619c1b9c37": "连接一个环境以设置 UP Docs。",
   "0074c3875b7d3964": "Webhook",
   "ed2766bcd17e56b3": "将 /api/hooks 转发到此环境的 HTTPS 地址，例如 Tailscale Funnel 或反向代理。除非 T3 Connect 提供了 URL，否则 Webhook URL 会显示为此地址。留空则使用本地地址。",
-  "d76e2d0704e9ab7a": "重置公开 Webhook 地址",
   "25787091281a6b17": "公开 Webhook 地址",
+  "d76e2d0704e9ab7a": "重置公开 Webhook 地址",
   "5450b07421d6a4ec": "公开 Webhook 地址未保存",
+  "04b2ee66fed3afae": "你的 UP Comms 的地址。设置后，Comms 标签页会在聊天旁显示它，并使用它自己的登录。留空则使用内置的 Comms 面板。",
+  "642ad4d9d204554c": "UP Comms 地址",
+  "2973b6610becae47": "清除 UP Comms 地址",
+  "ab3f52b8119bb3dd": "UP Comms 地址未保存",
+  "53d966883ba68189": "输入不含路径的 HTTPS 地址，例如 https://comms.example.com。HTTP 仅适用于 localhost。",
   "a7eec67d6e09b64a": "输入 UP Docs 的地址，例如 https://docs.example.com。",
   "460e4b3ce699cf2b": "粘贴 UP Docs 设置中的 API token。",
   "900a0dac612cb23b": "要断开 UP Docs 吗？新的会话将无法使用它的工具，Docs 面板会再次请求连接，已保存的 token 会被删除。你的文档仍保留在 UP Docs 中。",
@@ -20603,6 +20635,7 @@
   "5984818f07f6decd": "截图动画",
   "7d8c4fc69eb08bd8": "智能体 cli codex claude cursor grok fx kiro opencode antigravity google 登录 退出登录 安装 订阅 实例 身份验证 api 密钥 模型 配置 可执行文件 路径 配置目录 codex_home 影子主目录 端点 参数 环境变量 显示名称 强调色 自定义 收藏 隐藏 自动压缩 原生 运行实例 导入 恢复",
   "d159679dac83dee1": "up docs cloud 托管 文档 编辑器 api token url 智能体 docs 面板",
+  "f8fdccbc172772e8": "up comms 收件箱 邮件 gmail slack whatsapp telegram signal 聊天 地址 url",
   "7e82bd02eda5eb5b": "用量上限故障转移",
   "c4858d18f83c7306": "failover fallback switch account provider instance usage limit exhausted rate limited order",
   "b81de71284e362ad": "webhook public url base address https tailscale funnel reverse proxy tunnel",
