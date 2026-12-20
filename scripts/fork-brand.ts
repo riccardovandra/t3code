@@ -59,7 +59,7 @@ const BRANDED_FILES = [
   "apps/server/src/cli/connect.ts",
   "apps/server/src/cli/doctor.ts",
   "apps/server/src/cli/pair.ts",
-  "apps/server/src/cli/server.ts",
+  "apps/server/src/cli/serverCommand.ts",
   "apps/server/src/cli/service.ts",
   "apps/server/src/cli/theme.ts",
   "apps/server/src/cli/triage.ts",

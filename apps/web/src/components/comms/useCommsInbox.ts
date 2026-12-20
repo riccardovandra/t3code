@@ -1,6 +1,7 @@
 import type { CommsSource, EnvironmentId } from "@t3tools/contracts";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { useMessages } from "gt-react";
 import { useContext } from "react";
 
 import { formatEnvironmentQueryError } from "../../state/query";
@@ -33,6 +34,7 @@ const inboxAtom = Atom.family((key: string) => {
 
 export function useCommsInbox(environmentId: EnvironmentId, sources: ReadonlyArray<CommsSource>) {
   const registry = useContext(RegistryContext);
+  const resolve = useMessages();
   const key = JSON.stringify([environmentId, sources.map((source) => source.id)] as InboxKey);
   const states = useAtomValue(inboxAtom(key));
   const feeds = sources.map((source, index): CommsInboxFeed & { error: string | null } => {
@@ -44,7 +46,9 @@ export function useCommsInbox(environmentId: EnvironmentId, sources: ReadonlyArr
       listed: listed?.conversations ?? null,
       unread: unread?.conversations ?? null,
       error:
-        state.listed._tag === "Failure" ? formatEnvironmentQueryError(state.listed.cause) : null,
+        state.listed._tag === "Failure"
+          ? formatEnvironmentQueryError(state.listed.cause, resolve)
+          : null,
     };
   });
   const refresh = () => {

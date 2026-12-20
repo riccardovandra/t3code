@@ -32,8 +32,8 @@ describe("buildCodexAdditionalContext", () => {
   });
 
   it("points agents at the docs tools the session has", () => {
-    const files = t3CodeOrchestrationInstructions(false);
-    const cloud = t3CodeOrchestrationInstructions(true);
+    const files = t3CodeOrchestrationInstructions();
+    const cloud = t3CodeOrchestrationInstructions({ docsCloud: true });
 
     NodeAssert.doesNotMatch(files, /`create_doc`/);
     NodeAssert.match(files, /cannot write files, put it in your reply/);
