@@ -233,7 +233,9 @@ const make = Effect.gen(function* () {
       readonly repositoryIdentity?: RepositoryIdentity | null | undefined;
     },
   >(project: P) {
-    const resolved = yield* repositories.resolve(project.workspaceRoot);
+    const resolved = yield* repositories
+      .resolve(project.workspaceRoot)
+      .pipe(Effect.orElseSucceed(() => null));
     return { ...project, repositoryIdentity: resolved ?? project.repositoryIdentity ?? null };
   });
 
