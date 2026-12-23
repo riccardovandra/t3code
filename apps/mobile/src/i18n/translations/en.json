@@ -1,4 +1,12 @@
 {
+  "3071bc6959f83193": "Start voice mode",
+  "0dd691ffed91bbf2": "Start voice mode?",
+  "65daad9d02ad925f": "After a pause, speech is sent automatically to this thread with its current permissions. Nearby voices may be picked up. Replies play aloud. Keep the app open.",
+  "b72e8f72cbb9e9b3": "Start",
+  "6de69f985a5eb5dd": "Interrupt",
+  "b739546b4aa5dfed": "Waiting for reply",
+  "50fbd8d1734a2f2a": "Transcribing…",
+  "22c8a03f2744b6db": "End voice mode",
   "50b334d6f70f8d11": "Raw audio",
   "e5b62c3f63ffccc9": "Attach a recording instead of transcribing it when the model supports audio.",
   "a412efdadf33bfca": "This model accepts audio. You can turn on raw audio in Voice settings.",

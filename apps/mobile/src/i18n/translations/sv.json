@@ -1,4 +1,12 @@
 {
+  "3071bc6959f83193": "Starta röstläge",
+  "0dd691ffed91bbf2": "Starta röstläge?",
+  "65daad9d02ad925f": "Efter en paus skickas talet automatiskt till den här tråden med nuvarande behörigheter. Röster i närheten kan höras. Svaren läses upp. Håll appen öppen.",
+  "b72e8f72cbb9e9b3": "Starta",
+  "6de69f985a5eb5dd": "Avbryt uppläsning",
+  "b739546b4aa5dfed": "Väntar på svar",
+  "50fbd8d1734a2f2a": "Transkriberar…",
+  "22c8a03f2744b6db": "Avsluta röstläge",
   "50b334d6f70f8d11": "Originalljud",
   "e5b62c3f63ffccc9": "Bifoga inspelningen utan att transkribera den när modellen stöder ljud.",
   "a412efdadf33bfca": "Den här modellen stöder ljud. Du kan aktivera originalljud i röstinställningarna.",

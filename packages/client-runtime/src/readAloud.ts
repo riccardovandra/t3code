@@ -643,6 +643,26 @@ export function createReadAloudController(
       }
     },
     start,
+    /** Only a completed reading may reopen the microphone. A stop also leaves the player idle. */
+    async readToEnd(
+      id: string,
+      markdown: string,
+      settings: ReadAloudSettings,
+      signal: AbortSignal,
+    ) {
+      if (signal.aborted || settings.provider === "off") return false;
+      const request = requests + 1;
+      const cancel = () => {
+        if (request === requests) stop();
+      };
+      signal.addEventListener("abort", cancel);
+      try {
+        await start(id, markdown, settings);
+        return request === requests && state.status === "idle";
+      } finally {
+        signal.removeEventListener("abort", cancel);
+      }
+    },
     /** What message `id`'s read-aloud button does; see `readAloudButtonAction`. */
     async toggle(id: string, markdown: string, settings: ReadAloudSettings) {
       const action = readAloudButtonAction(state, id);

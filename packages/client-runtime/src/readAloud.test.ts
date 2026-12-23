@@ -51,6 +51,26 @@ it("stops obsolete requests before they can play and owns only the newest messag
   expect(stop).toHaveBeenCalledTimes(2);
 });
 
+it("only reopens voice input after an uninterrupted reading", async () => {
+  const settings = { ...DEFAULT_READ_ALOUD_SETTINGS, provider: "system" as const };
+  for (const outcome of ["finish", "stop", "cancel", "error"]) {
+    const abort = new AbortController();
+    const controller = createReadAloudController(async () => ({
+      play: async () => {
+        if (outcome === "stop") controller.stop();
+        if (outcome === "cancel") abort.abort();
+        if (outcome === "error") throw new Error("Audio unavailable");
+      },
+      pause: () => {},
+      stop: () => {},
+      finished: Promise.resolve(),
+    }));
+    expect(await controller.readToEnd("voice", "Hello", settings, abort.signal)).toBe(
+      outcome === "finish",
+    );
+  }
+});
+
 it("keeps the newest reply playing when an older reply's math finishes loading", async () => {
   const math = deferred<(tex: string) => string>();
   const started = deferred<void>();
