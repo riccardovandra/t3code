@@ -1,4 +1,12 @@
 {
+  "3071bc6959f83193": "Uruchom tryb głosowy",
+  "0dd691ffed91bbf2": "Uruchomić tryb głosowy?",
+  "65daad9d02ad925f": "Po przerwie wypowiedź zostanie automatycznie wysłana do tego wątku z bieżącymi uprawnieniami. Mikrofon może wychwycić głosy w pobliżu. Odpowiedzi będą czytane na głos. Pozostaw aplikację otwartą.",
+  "b72e8f72cbb9e9b3": "Rozpocznij",
+  "6de69f985a5eb5dd": "Przerwij",
+  "b739546b4aa5dfed": "Oczekiwanie na odpowiedź",
+  "50fbd8d1734a2f2a": "Transkrypcja…",
+  "22c8a03f2744b6db": "Zakończ tryb głosowy",
   "50b334d6f70f8d11": "Oryginalne audio",
   "e5b62c3f63ffccc9": "Jeśli model obsługuje dźwięk, załącz nagranie zamiast je transkrybować.",
   "a412efdadf33bfca": "Ten model obsługuje dźwięk. W ustawieniach głosu możesz włączyć oryginalne audio.",

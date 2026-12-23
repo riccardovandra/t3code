@@ -1,4 +1,12 @@
 {
+  "3071bc6959f83193": "Démarrer le mode vocal",
+  "0dd691ffed91bbf2": "Démarrer le mode vocal ?",
+  "65daad9d02ad925f": "Après une pause, vos paroles sont envoyées automatiquement à ce fil avec ses autorisations actuelles. Les voix à proximité peuvent être captées. Les réponses sont lues à voix haute. Gardez l’application ouverte.",
+  "b72e8f72cbb9e9b3": "Démarrer",
+  "6de69f985a5eb5dd": "Interrompre",
+  "b739546b4aa5dfed": "En attente de réponse",
+  "50fbd8d1734a2f2a": "Transcription…",
+  "22c8a03f2744b6db": "Quitter le mode vocal",
   "50b334d6f70f8d11": "Audio brut",
   "e5b62c3f63ffccc9": "Joignez un enregistrement sans le transcrire si le modèle accepte les fichiers audio.",
   "a412efdadf33bfca": "Ce modèle accepte les fichiers audio. Vous pouvez activer l’audio brut dans les paramètres vocaux.",

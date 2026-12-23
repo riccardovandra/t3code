@@ -148,6 +148,7 @@ import {
 } from "../voice-input/ComposerDictationControl";
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
 import { rawAudioChoiceAtom } from "../voice-input/VoiceInputProvider";
+import { ThreadVoiceMode } from "../voice-input/ThreadVoiceMode";
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
 import { attachVoiceRecording } from "../voice-input/rawAudio";
 import { hasEnvironmentVoiceCapture } from "../voice-input/voiceDestination";
@@ -507,11 +508,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     findSelectedModel(selectedProviderStatus ?? undefined, currentModelSelection.model)
       ?.supportsAudioInput === true;
   const composerLocked = props.interactionLocked === true || queuedEdit?.saving === true;
+  const [voiceOwner, setVoiceOwner] = useState<string | null>(null);
+  const voiceMode = voiceOwner === composerDraftKey;
   const voiceInput = useVoiceInputController({
     disabled: composerLocked,
     ownerKey: composerDraftKey,
     recordingHandler:
-      acceptsAudio && rawAudioEnabled
+      !voiceMode && acceptsAudio && rawAudioEnabled
         ? (uri, { signal }) =>
             attachVoiceRecording({
               draftKey: composerDraftKey,
@@ -575,7 +578,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       { onDismiss: dismiss },
     );
   };
-  const isEditorLocked = composerLocked || voiceInput.freezesEditor;
+  const isEditorLocked = voiceMode || composerLocked || voiceInput.freezesEditor;
   const isSubmissionLocked = composerLocked || voiceInput.blocksSubmission;
   const voicePresentation = resolveVoiceComposerPresentation(
     voiceInput.state,
@@ -664,6 +667,22 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     queuedEdit?.saving !== true &&
     sendBlockedReason === null &&
     !modelUnavailable;
+  const voiceBlocked =
+    props.hidden ||
+    props.isDraft ||
+    !props.canOperateThread ||
+    props.connectionState !== "connected" ||
+    props.redirectsApproval ||
+    queuedEdit !== null ||
+    !canSendAfterDictation ||
+    pendingNativeImageCount > 0 ||
+    draftAttachments.length > 0 ||
+    !!draftContext;
+  // Our own submitted recording enters the outbox before the run appears.
+  const voiceBusy = props.activeThreadBusy || props.queueCount > 0;
+  const canStartVoice =
+    !voiceBlocked && !voiceBusy && !draftMessage && voiceInput.isAvailable && !voiceInput.isBusy;
+  if (voiceOwner !== null && (!voiceMode || voiceBlocked)) setVoiceOwner(null);
   const canSend = canSendAfterDictation && hasContent && !isSubmissionLocked;
   const canTapSend = isRecordingDictation
     ? canSendAfterDictation && pendingNativeImageCount === 0 && !voiceInput.sendPending
@@ -1285,42 +1304,77 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   {compactControl}
                   {modelControl}
                 </Animated.View>
-                <ComposerDictationButton
-                  size={usesLargeControls ? "large" : "regular"}
-                  state={voiceInput.state}
-                  statusLabel={voicePresentation.statusLabel}
-                  rawAudio={acceptsAudio && rawAudioEnabled === true}
-                  isAvailable={voiceInput.isAvailable}
-                  disabled={isSubmissionLocked}
-                  onStart={startVoiceInput}
-                  onStop={voiceInput.stop}
-                  onCancel={voiceInput.cancel}
-                />
-                {showStopAction && !dictationOwnsSend ? (
-                  <ComposerActionButton
-                    size={usesLargeControls ? "large" : "regular"}
-                    accessibilityLabel={gt`Stop agent`}
-                    icon="stop.fill"
-                    variant="danger"
-                    disabled={!props.canOperateThread}
-                    onPress={props.onStopThread}
-                  />
-                ) : showResumeAction && !dictationOwnsSend ? (
-                  <ComposerActionButton
-                    size={usesLargeControls ? "large" : "regular"}
-                    accessibilityLabel={gt`Resume thread`}
-                    icon="play"
-                    disabled={!props.canOperateThread || resumingQueue}
-                    onPress={() => void handleResumeQueue()}
+                {voiceMode ? (
+                  <ThreadVoiceMode
+                    key={composerDraftKey}
+                    draftKey={composerDraftKey}
+                    target={{
+                      environmentId: props.environmentId,
+                      threadId: props.selectedThread.id,
+                    }}
+                    voice={voiceInput}
+                    busy={voiceBusy}
+                    send={onSendMessage}
+                    close={() => setVoiceOwner(null)}
                   />
                 ) : (
-                  <SendActionButton
-                    size={usesLargeControls ? "large" : "regular"}
-                    accessibilityLabel={sendBlockedReason ?? sendLabel}
-                    presentation={sendPresentation}
-                    disabled={!canTapSend}
-                    onSend={submitDraft}
-                  />
+                  <>
+                    {canStartVoice && (
+                      <ComposerActionButton
+                        icon="headphones"
+                        size={usesLargeControls ? "large" : "regular"}
+                        accessibilityLabel={gt`Start voice mode`}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          Dialog.alert(
+                            gt`Start voice mode?`,
+                            gt`After a pause, speech is sent automatically to this thread with its current permissions. Nearby voices may be picked up. Replies play aloud. Keep the app open.`,
+                            [
+                              { text: gt`Cancel`, style: "cancel" },
+                              { text: gt`Start`, onPress: () => setVoiceOwner(composerDraftKey) },
+                            ],
+                          );
+                        }}
+                      />
+                    )}
+                    <ComposerDictationButton
+                      size={usesLargeControls ? "large" : "regular"}
+                      state={voiceInput.state}
+                      statusLabel={voicePresentation.statusLabel}
+                      rawAudio={acceptsAudio && rawAudioEnabled === true}
+                      isAvailable={voiceInput.isAvailable}
+                      disabled={isSubmissionLocked}
+                      onStart={startVoiceInput}
+                      onStop={voiceInput.stop}
+                      onCancel={voiceInput.cancel}
+                    />
+                    {showStopAction && !dictationOwnsSend ? (
+                      <ComposerActionButton
+                        size={usesLargeControls ? "large" : "regular"}
+                        accessibilityLabel={gt`Stop agent`}
+                        icon="stop.fill"
+                        variant="danger"
+                        disabled={!props.canOperateThread}
+                        onPress={props.onStopThread}
+                      />
+                    ) : showResumeAction && !dictationOwnsSend ? (
+                      <ComposerActionButton
+                        size={usesLargeControls ? "large" : "regular"}
+                        accessibilityLabel={gt`Resume thread`}
+                        icon="play"
+                        disabled={!props.canOperateThread || resumingQueue}
+                        onPress={() => void handleResumeQueue()}
+                      />
+                    ) : (
+                      <SendActionButton
+                        size={usesLargeControls ? "large" : "regular"}
+                        accessibilityLabel={sendBlockedReason ?? sendLabel}
+                        presentation={sendPresentation}
+                        disabled={!canTapSend}
+                        onSend={submitDraft}
+                      />
+                    )}
+                  </>
                 )}
               </View>
             </View>

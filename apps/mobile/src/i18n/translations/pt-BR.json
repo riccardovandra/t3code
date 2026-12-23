@@ -1,4 +1,12 @@
 {
+  "3071bc6959f83193": "Iniciar modo de voz",
+  "0dd691ffed91bbf2": "Iniciar o modo de voz?",
+  "65daad9d02ad925f": "Após uma pausa, a fala é enviada automaticamente a esta conversa com as permissões atuais. Vozes próximas podem ser captadas. As respostas são lidas em voz alta. Mantenha o app aberto.",
+  "b72e8f72cbb9e9b3": "Iniciar",
+  "6de69f985a5eb5dd": "Interromper",
+  "b739546b4aa5dfed": "Aguardando resposta",
+  "50fbd8d1734a2f2a": "Transcrevendo…",
+  "22c8a03f2744b6db": "Encerrar modo de voz",
   "50b334d6f70f8d11": "Áudio original",
   "e5b62c3f63ffccc9": "Anexe a gravação sem transcrevê-la quando o modelo aceitar áudio.",
   "a412efdadf33bfca": "Este modelo aceita áudio. Você pode ativar o áudio original nas configurações de voz.",

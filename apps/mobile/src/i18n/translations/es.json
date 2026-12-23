@@ -1,4 +1,12 @@
 {
+  "3071bc6959f83193": "Iniciar modo de voz",
+  "0dd691ffed91bbf2": "¿Iniciar el modo de voz?",
+  "65daad9d02ad925f": "Tras una pausa, lo que digas se enviará automáticamente a este hilo con sus permisos actuales. Se pueden captar voces cercanas. Las respuestas se leerán en voz alta. Mantén la aplicación abierta.",
+  "b72e8f72cbb9e9b3": "Iniciar",
+  "6de69f985a5eb5dd": "Interrumpir",
+  "b739546b4aa5dfed": "Esperando respuesta",
+  "50fbd8d1734a2f2a": "Transcribiendo…",
+  "22c8a03f2744b6db": "Salir del modo de voz",
   "50b334d6f70f8d11": "Audio original",
   "e5b62c3f63ffccc9": "Adjunta la grabación sin transcribirla cuando el modelo admita audio.",
   "a412efdadf33bfca": "Este modelo admite audio. Puedes activar el audio original en los ajustes de voz.",
