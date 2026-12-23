@@ -673,18 +673,15 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     !props.canOperateThread ||
     props.connectionState !== "connected" ||
     props.redirectsApproval ||
-    props.queueCount > 0 ||
     queuedEdit !== null ||
     !canSendAfterDictation ||
     pendingNativeImageCount > 0 ||
     draftAttachments.length > 0 ||
     !!draftContext;
+  // Our own submitted recording enters the outbox before the run appears.
+  const voiceBusy = props.activeThreadBusy || props.queueCount > 0;
   const canStartVoice =
-    !voiceBlocked &&
-    !props.activeThreadBusy &&
-    !draftMessage &&
-    voiceInput.isAvailable &&
-    !voiceInput.isBusy;
+    !voiceBlocked && !voiceBusy && !draftMessage && voiceInput.isAvailable && !voiceInput.isBusy;
   if (voiceOwner !== null && (!voiceMode || voiceBlocked)) setVoiceOwner(null);
   const canSend = canSendAfterDictation && hasContent && !isSubmissionLocked;
   const canTapSend = isRecordingDictation
@@ -1316,7 +1313,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                       threadId: props.selectedThread.id,
                     }}
                     voice={voiceInput}
-                    busy={props.activeThreadBusy}
+                    busy={voiceBusy}
                     send={onSendMessage}
                     close={() => setVoiceOwner(null)}
                   />
