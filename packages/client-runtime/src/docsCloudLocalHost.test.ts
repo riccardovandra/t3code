@@ -1,4 +1,5 @@
-import type { DocsCloudImportFileResult, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { DocsCloudImportFileResult } from "@t3tools/contracts/docs";
 import { localDocVersion, type LocalRequestMessage } from "@t3tools/shared/docsCloudLocal";
 import { describe, expect, it } from "vite-plus/test";
 

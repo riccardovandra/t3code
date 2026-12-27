@@ -1,3 +1,4 @@
+import { NonNegativeInt, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
 import {
   DocComment,
   DocCommentId,
@@ -5,12 +6,12 @@ import {
   DocPath,
   DocsCloudImportResult,
   DocsCloudProject,
-  NonNegativeInt,
-  OrchestratorMcpFailure,
-  TrimmedNonEmptyString,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/docs";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Schema from "effect/Schema";
-import { McpSchema, Tool, Toolkit } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 
 import * as DocCommentsService from "../../../docs/DocCommentsService.ts";
 import * as DocsCloudImport from "../../../docs/DocsCloudImport.ts";

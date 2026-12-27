@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import type { ServerUpdateTarget } from "../ServerUpdateAction";
 import type { SkippedMachine } from "./updateEverything.logic";

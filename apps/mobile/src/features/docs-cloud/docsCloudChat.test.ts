@@ -1,4 +1,6 @@
-import { ReviewCommentContextRecord, type DocComment, type ProjectId } from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ReviewCommentContextRecord } from "@t3tools/contracts/composerContext";
+import type { DocComment } from "@t3tools/contracts/docs";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 

@@ -5,6 +5,7 @@
  */
 import * as NodeOS from "node:os";
 
+import { mcpServerVariableRecord } from "@t3tools/contracts/agentTools";
 import {
   CommsError,
   type CommsConversationsInput,
@@ -20,8 +21,7 @@ import {
   type CommsSource,
   type CommsSourceKind,
   type CommsSourcesResult,
-  mcpServerVariableRecord,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/comms";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

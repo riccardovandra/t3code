@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ThreadStructureVisibleTurnItem } from "@t3tools/client-runtime/state/shell";
 import { docsCloudToolEvent } from "@t3tools/client-runtime/docs-cloud";
 import { docOpenFromToolItem } from "@t3tools/shared/toolOutput";
@@ -10,6 +10,10 @@ import { openDocsCloudInPanel, openLocalDocInPanel, useDocsCloudBaseUrl } from "
 type AgentDocEvent =
   | { readonly kind: "file"; readonly docPath: string }
   | { readonly kind: "doc-created" | "tab-added"; readonly path: string; readonly title: string };
+
+/** Rows `useAgentOpenedDocs` reads; streamed text and other row changes leave them equal. */
+export const selectAgentDocRows = (rows: ReadonlyArray<ThreadStructureVisibleTurnItem>) =>
+  rows.filter(({ item }) => item.type === "dynamic_tool" && item.status === "completed");
 
 /**
  * Opens the Docs panel when an agent creates or opens a doc during this view,

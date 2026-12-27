@@ -1,4 +1,5 @@
-import { ENV_VARIABLE_NAME_PATTERN, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ENV_VARIABLE_NAME_PATTERN } from "@t3tools/contracts/envFile";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

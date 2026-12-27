@@ -1,5 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useEffect, useRef, useState } from "react";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 
@@ -24,10 +24,7 @@ export function DocsCloudTabNotice(props: {
   const { threadRef } = props;
   const navigation = useNavigation();
   const baseUrl = useDocsCloudBaseUrl(threadRef?.environmentId ?? null);
-  const items = useThreadVisibleTurnItems({
-    environmentId: threadRef?.environmentId ?? null,
-    threadId: threadRef?.threadId ?? null,
-  });
+  const items = useThreadVisibleTurnItems(threadRef);
   const seen = useRef<DocsCloudTabsSeen | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 

@@ -20,12 +20,9 @@ import {
 } from "@t3tools/client-runtime/docs-cloud-local-host";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthFilesystemWriteScope,
-  type EnvironmentId,
-  type ReviewCommentContextRecord,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthFilesystemWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ReviewCommentContextRecord } from "@t3tools/contracts/composerContext";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 import {
   LOCAL_COMMENTS_CHANGED_TYPE,

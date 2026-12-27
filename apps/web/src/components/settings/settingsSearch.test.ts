@@ -82,29 +82,9 @@ describe("searchSettings", () => {
     }
   });
 
-  it("shows the Tools page in nav and search only when an environment has the Labs MCP gateway on", () => {
-    for (const enabled of [false, true]) {
-      const navPaths = settingsNavGroups(false, enabled).flatMap((group) => group.paths);
-      const searchPaths = searchSettings(
-        "mcp",
-        filterAvailableSettingsSearchItems({
-          hasCloudPublicConfig: false,
-          hasEnvironment: true,
-          hasProviderSettingsEnvironment: true,
-          canManageLocalBackend: false,
-          isWslSettingsRowVisible: false,
-          hasThreadAutoSettlement: false,
-          hasMcpGatewayEnvironment: enabled,
-        }),
-      ).map((item) => item.to);
-      expect(navPaths.includes("/settings/tools")).toBe(enabled);
-      expect(searchPaths.includes("/settings/tools")).toBe(enabled);
-    }
-  });
-
   // Fork: UP Extensions holds the fork's own settings, listed right after Labs.
   it("lists UP Extensions after Labs and finds the fork settings there", () => {
-    const navPaths = settingsNavGroups(false, false).flatMap((group) => group.paths);
+    const navPaths = settingsNavGroups(false).flatMap((group) => group.paths);
     expect(navPaths[navPaths.indexOf("/settings/labs") + 1]).toBe("/settings/up-extensions");
     const available = filterAvailableSettingsSearchItems({
       hasCloudPublicConfig: false,
@@ -113,7 +93,6 @@ describe("searchSettings", () => {
       canManageLocalBackend: false,
       isWslSettingsRowVisible: false,
       hasThreadAutoSettlement: false,
-      hasMcpGatewayEnvironment: false,
     });
     for (const [query, targetId] of [
       ["up docs token", "up-docs"],
@@ -140,6 +119,14 @@ describe("searchSettings", () => {
     expect(ids("confirmations")).toEqual(
       expect.arrayContaining(["unpin-confirmation", "terminal-close-confirmation"]),
     );
+    expect(ids("display")).toEqual(
+      expect.arrayContaining(["usage-limits-show-used", "language", "time-format"]),
+    );
+    expect(ids("updates")).toEqual(
+      expect.arrayContaining(["provider-update-checks", "continue-threads-after-server-update"]),
+    );
+    expect(ids("opening threads")).toEqual(["open-threads-at-last-user-message"]);
+    expect(ids("checkouts")).toContain("project-overview");
   });
 
   it("matches query words across fields and ranks the strongest result first", () => {
@@ -211,7 +198,6 @@ describe("searchSettings", () => {
       hasAgentFeedbackEnvironment: true,
       hasTextGeneratorsEnvironment: true,
       hasSecretProvidersEnvironment: true,
-      hasMcpGatewayEnvironment: true,
     }).filter((item) => item.to === "/settings/labs");
 
     const blockedInAllScope = labsItems

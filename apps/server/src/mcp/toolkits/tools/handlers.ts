@@ -1,10 +1,7 @@
-import {
-  OrchestratorMcpFailure,
-  type ProjectId,
-  type ServerSettings,
-  type ServerSettingsPatch,
-  type SkillInstallTarget,
-} from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import type { ServerSettings, ServerSettingsPatch } from "@t3tools/contracts/settings";
+import type { SkillInstallTarget } from "@t3tools/contracts/skills";
 import { skillsDisabledPatch } from "@t3tools/shared/agentTools";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";

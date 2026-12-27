@@ -1,5 +1,6 @@
 import * as Effect from "effect/Effect";
-import { Argument, Command } from "effect/cli";
+import * as Argument from "effect/cli/Argument";
+import * as Command from "effect/cli/Command";
 
 /**
  * `t3 skills-cli <args…>` runs the bundled `skills` CLI (vercel-labs/skills),

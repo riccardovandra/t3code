@@ -1,9 +1,5 @@
-import {
-  type DocComment,
-  type DocsCloudError,
-  type DocsError,
-  OrchestratorMcpFailure,
-} from "@t3tools/contracts";
+import type { DocComment, DocsCloudError, DocsError } from "@t3tools/contracts/docs";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import { DOCS_ROOT, docExcerpt } from "@t3tools/shared/docPaths";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

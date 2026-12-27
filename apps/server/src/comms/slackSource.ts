@@ -9,7 +9,7 @@ import {
   type CommsConversation,
   type CommsConversationKind,
   type CommsMessage,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/comms";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 

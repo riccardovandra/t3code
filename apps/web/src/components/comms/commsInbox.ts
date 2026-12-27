@@ -1,4 +1,4 @@
-import type { CommsConversation, CommsSource } from "@t3tools/contracts";
+import type { CommsConversation, CommsSource } from "@t3tools/contracts/comms";
 
 /** The location's `sourceId` for the merged view across every source. */
 export const COMMS_ALL_SOURCES = "all";

@@ -1,4 +1,4 @@
-import { ENV_VARIABLE_NAME_PATTERN } from "@t3tools/contracts";
+import { ENV_VARIABLE_NAME_PATTERN } from "@t3tools/contracts/envFile";
 
 export const DEFAULT_SECRET_ENV_FILE = ".env";
 

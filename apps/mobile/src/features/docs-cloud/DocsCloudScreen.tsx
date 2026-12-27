@@ -1,5 +1,6 @@
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { AuthProvidersManageScope, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { localDocPathFromAppPath } from "@t3tools/shared/docsCloudLocal";
 import * as WebBrowser from "expo-web-browser";
 import { useGT } from "gt-react-native";

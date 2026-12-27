@@ -211,7 +211,7 @@ const EDITS: ReadonlyArray<Edit> = [
   },
   {
     file: "apps/mobile/src/components/BrandMark.tsx",
-    find: /(\{stageLabel\}\s*<\/Text>\s*<\/View>)/,
+    find: /(\{stageLabel(?:\.toUpperCase\(\))?\}\s*<\/Text>\s*<\/View>)/,
     replace: "$1) : null}",
   },
   {

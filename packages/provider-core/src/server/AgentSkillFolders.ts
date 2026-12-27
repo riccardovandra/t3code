@@ -20,7 +20,7 @@
  *
  * @module AgentSkillFolders
  */
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 
 /** The folder the `skills` CLI installs into, at home and in a project. */
 export const STANDARD_SKILL_FOLDER = ".agents/skills";

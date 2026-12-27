@@ -1,13 +1,14 @@
-import type { CommsConversation, CommsSourceId, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { CommsConversation, CommsSourceId } from "@t3tools/contracts/comms";
 import { LegendList } from "@legendapp/list/react";
 import { useDebouncedValue } from "@tanstack/react-pacer";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { AtSignIcon, HashIcon, MailIcon, UsersIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
-import { formatRelativeTime } from "../../timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { Badge } from "../ui/badge";
 import { Skeleton } from "../ui/skeleton";
 
@@ -198,10 +199,11 @@ export function ConversationRow(props: {
   readonly hint?: string | undefined;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const { conversation } = props;
   const unread = conversation.unreadCount > 0;
   const time = conversation.lastActivity
-    ? formatRelativeTime(conversation.lastActivity)?.value
+    ? formatCompactRelativeTime(conversation.lastActivity, messages)
     : null;
   return (
     <button

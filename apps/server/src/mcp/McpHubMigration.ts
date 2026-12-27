@@ -8,8 +8,8 @@ import {
   McpServerName,
   type McpServerConfig,
   type McpServerVariable,
-  type ServerSettings as ServerSettingsValue,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/agentTools";
+import type { ServerSettings as ServerSettingsValue } from "@t3tools/contracts/settings";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";

@@ -2,8 +2,8 @@ import {
   localDocsFiles as sharedLocalDocsFiles,
   type LocalDocsFiles,
 } from "@t3tools/client-runtime/docs-cloud-local-host";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
-import type { AtomRegistry } from "effect/reactivity";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { projectEnvironment } from "~/state/projects";
 import { serverEnvironment } from "~/state/server";

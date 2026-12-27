@@ -10,22 +10,21 @@
  *
  * @module SkillSources
  */
+import type { ServerProvider } from "@t3tools/contracts/server";
 import {
   type SavedSkillSource,
   SavedSkillSource as SavedSkillSourceSchema,
-  type ServerProvider,
-  type SkillInstallTarget,
   type SkillLibraryListResult,
   type SkillLibrarySkill,
   type SkillLibrarySourceListing,
-  type SkillPreviewItem,
   SkillSourceId,
   type SkillSourceRemoveInput,
   SkillSourcesError,
   type SkillSourcesListResult,
   type SkillSourceUpsertInput,
   type SkillLibraryListInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/skillLibrarySources";
+import type { SkillInstallTarget, SkillPreviewItem } from "@t3tools/contracts/skills";
 import { agentSkillFolderRoots } from "@t3tools/provider-core/server/AgentSkillFolders";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as HostProcess from "@t3tools/shared/HostProcess";

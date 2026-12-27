@@ -5,8 +5,9 @@ import {
   type LocalCommentsOptions,
   type LocalDocCommentsApi,
 } from "@t3tools/client-runtime/docs-cloud-local-comments";
-import type { DocComment, EnvironmentId, ThreadId } from "@t3tools/contracts";
-import type { AtomRegistry } from "effect/reactivity";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DocComment } from "@t3tools/contracts/docs";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import type { ReviewCommentContext } from "~/reviewCommentContext";

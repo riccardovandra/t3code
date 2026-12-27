@@ -1,4 +1,5 @@
-import type { DocComment, EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DocComment } from "@t3tools/contracts/docs";
 import type { LocalRequestMessage } from "@t3tools/shared/docsCloudLocal";
 import { describe, expect, it } from "vite-plus/test";
 
