@@ -8,7 +8,7 @@ import {
   type McpServerConfig,
   type McpServerName,
   type ResolvedMcpServer,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/agentTools";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import {
   getDefaultEnvironment,
@@ -32,7 +32,7 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import { cast } from "effect/Function";
+import * as Function from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
@@ -198,7 +198,7 @@ const make = Effect.gen(function* () {
     const client = new Client({ name: "t3-code", version: packageJson.version });
     yield* Effect.tryPromise({
       // The SDK's transport classes predate exactOptionalPropertyTypes.
-      try: () => client.connect(cast<typeof sdkTransport, Transport>(sdkTransport)),
+      try: () => client.connect(Function.cast<typeof sdkTransport, Transport>(sdkTransport)),
       catch: (cause) => fail(authFailure(server, cause) ?? "unavailable", cause),
     }).pipe(Effect.tapError(() => closeClient(client)));
     return client;

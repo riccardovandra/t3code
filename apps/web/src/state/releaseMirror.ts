@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { serverEnvironment } from "./server";
 
@@ -8,7 +9,7 @@ import { serverEnvironment } from "./server";
 // version and the ids so an equal list reads the same atom across renders.
 const releaseMirrorPublishedAtom = Atom.family((key: string) =>
   Atom.make((get) => {
-    const [version = "", ...environmentIds] = key.split("\n") as [string, ...EnvironmentId[]];
+    const [version, ...environmentIds] = key.split("\n") as [string, ...EnvironmentId[]];
     return environmentIds
       .filter((environmentId) =>
         AsyncResult.getOrElse(

@@ -1,5 +1,5 @@
 /** Whether settings.json connects this environment's agents to Docs Cloud. */
-import type { ServerSettings } from "@t3tools/contracts";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import { DOCS_CLOUD_MCP_SERVER_NAME } from "@t3tools/provider-core/server/orchestrationInstructions";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

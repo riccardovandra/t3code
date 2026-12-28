@@ -1,7 +1,7 @@
 import { LegendList } from "@legendapp/list/react";
 import { T, useGT } from "gt-react";
 
-import type { CommsSource } from "@t3tools/contracts";
+import type { CommsSource } from "@t3tools/contracts/comms";
 
 import { type CommsInbox, type CommsInboxEntry, commsSourceHints } from "./commsInbox";
 import {

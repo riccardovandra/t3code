@@ -1,4 +1,4 @@
-import type { CommsConversation, CommsSource } from "@t3tools/contracts";
+import type { CommsConversation, CommsSource } from "@t3tools/contracts/comms";
 import { describe, expect, it } from "vite-plus/test";
 
 import { commsSourceHints, mergeCommsInbox } from "./commsInbox";

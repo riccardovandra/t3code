@@ -1,7 +1,7 @@
 import "~/index.css";
 
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { type EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect, it, vi } from "vite-plus/test";
 
 import { act, render } from "../../../test/render";

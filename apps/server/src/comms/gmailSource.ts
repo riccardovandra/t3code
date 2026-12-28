@@ -5,7 +5,7 @@
  *
  * @module comms/gmailSource
  */
-import { CommsError } from "@t3tools/contracts";
+import { CommsError } from "@t3tools/contracts/comms";
 import * as Effect from "effect/Effect";
 
 import {

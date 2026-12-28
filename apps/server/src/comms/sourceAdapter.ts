@@ -14,7 +14,7 @@ import {
   type CommsSaveDraftResult,
   type CommsSendInput,
   type CommsSendResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/comms";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

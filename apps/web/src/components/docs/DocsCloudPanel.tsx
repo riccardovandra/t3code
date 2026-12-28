@@ -12,7 +12,9 @@ import {
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { AuthFilesystemWriteScope, type ProjectId, type ScopedThreadRef } from "@t3tools/contracts";
+import { AuthFilesystemWriteScope } from "@t3tools/contracts/auth";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   LOCAL_COMMENTS_CHANGED_TYPE,
   LOCAL_COMMENTS_FEATURE,

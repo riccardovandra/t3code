@@ -4,12 +4,18 @@
  * skill to SkillTrash.ts with its lock entry; turning skills on or off stays in
  * settings.
  */
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type {
+  SkillTrashEntry,
+  SkillTrashEntryInput,
+  SkillTrashError,
+  SkillTrashListResult,
+} from "@t3tools/contracts/skillTrash";
 import {
   type InstalledSkillInput,
   MAX_SKILL_BUNDLE_BYTES,
   MAX_SKILL_BUNDLE_FILES,
-  type ProviderDriverKind,
-  type ServerProvider,
   type SkillFileEntry,
   type SkillBundle,
   type SkillExportInput,
@@ -23,11 +29,7 @@ import {
   SkillLibraryError,
   type SkillPreviewInput,
   type SkillPreviewResult,
-  type SkillTrashEntry,
-  type SkillTrashEntryInput,
-  type SkillTrashError,
-  type SkillTrashListResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/skills";
 import {
   STANDARD_SKILL_FOLDER,
   agentSkillFolderRoots,

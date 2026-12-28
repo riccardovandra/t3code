@@ -1,4 +1,4 @@
-import type { TerminalRunCommandResult } from "@t3tools/contracts";
+import type { TerminalRunCommandResult } from "@t3tools/contracts/terminal";
 
 // Errors usually sit at the end, so a long output keeps its last lines.
 const MAX_REPORT_LINES = 200;

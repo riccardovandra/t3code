@@ -3,10 +3,10 @@ import type {
   DocsCloudDiagramCommentForChat,
 } from "@t3tools/client-runtime/docs-cloud";
 import type {
-  DocComment,
   OrchestrationMessageContext,
   ReviewCommentContextRecord,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { DocComment } from "@t3tools/contracts/docs";
 import {
   formatComposerContextHref,
   sanitizeComposerContextLabel,

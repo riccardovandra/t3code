@@ -4,7 +4,7 @@
  *
  * @module comms/gmailText
  */
-import type { CommsConversation, CommsMessage } from "@t3tools/contracts";
+import type { CommsConversation, CommsMessage } from "@t3tools/contracts/comms";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 

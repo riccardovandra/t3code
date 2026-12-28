@@ -1,4 +1,5 @@
-import type { DocsCloudImportFileResult, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { DocsCloudImportFileResult } from "@t3tools/contracts/docs";
 import { DOCS_ROOT, nextDocPath } from "@t3tools/shared/docPaths";
 import {
   LOCAL_REQUEST_TYPE,
@@ -12,7 +13,7 @@ import {
   type LocalRequestMessage,
   type LocalResponseMessage,
 } from "@t3tools/shared/docsCloudLocal";
-import type { AtomRegistry } from "effect/reactivity";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import type { createProjectEnvironmentAtoms } from "./state/projectCommands.ts";
 import {

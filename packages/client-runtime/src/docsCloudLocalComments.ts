@@ -1,12 +1,8 @@
-import type {
-  DocComment,
-  DocCommentCreateInput,
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DocComment, DocCommentCreateInput } from "@t3tools/contracts/docs";
 import type { LocalDocComment, LocalDocComments } from "@t3tools/shared/docsCloudLocal";
-import type { Atom, AtomRegistry } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import {
   localDocsValueOf,

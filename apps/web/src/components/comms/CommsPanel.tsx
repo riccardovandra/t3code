@@ -1,12 +1,7 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type {
-  CommsConversation,
-  CommsMessage,
-  CommsSource,
-  EnvironmentId,
-  ProjectId,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { CommsConversation, CommsMessage, CommsSource } from "@t3tools/contracts/comms";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT } from "gt-react";
 import { ArrowLeftIcon, InboxIcon, MailIcon, MessagesSquareIcon } from "lucide-react";

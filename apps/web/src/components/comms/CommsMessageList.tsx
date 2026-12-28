@@ -1,9 +1,5 @@
-import type {
-  CommsConversation,
-  CommsMessage,
-  CommsSource,
-  EnvironmentId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { CommsConversation, CommsMessage, CommsSource } from "@t3tools/contracts/comms";
 import { T, part, plural, useGT } from "gt-react";
 import { Fragment, useState } from "react";
 

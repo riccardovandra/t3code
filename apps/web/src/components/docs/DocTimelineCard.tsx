@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { docsCloudPath } from "@t3tools/client-runtime/docs-cloud";
 import type { DocReference, DocsCloudReference } from "@t3tools/shared/toolOutput";
 import { CloudIcon, FileTextIcon, Maximize2Icon, PanelRightIcon } from "lucide-react";

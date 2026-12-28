@@ -3,6 +3,7 @@
  * markdown docs with their comments into it. The token belongs to the `docs-cloud` server in
  * settings.json, so this runs on the server rather than in a client.
  */
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   type DocComment,
   DocsCloudError,
@@ -14,9 +15,8 @@ import {
   type DocsCloudImportsResult,
   type DocsCloudProject,
   type DocsCloudSkippedComment,
-  type ProjectId,
-  type RepositoryIdentity,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/docs";
+import type { RepositoryIdentity } from "@t3tools/contracts/environment";
 import { DOCS_ROOT, docTitleFromPath } from "@t3tools/shared/docPaths";
 import { docsCloudProjectKey, docsCloudSyncEntries } from "@t3tools/shared/docsCloudProjects";
 import * as Context from "effect/Context";
@@ -28,7 +28,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import * as ConfiguredMcpClients from "../mcp/ConfiguredMcpClients.ts";
 import * as DocsCloudConnection from "./DocsCloudConnection.ts";

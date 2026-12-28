@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import { docsCloudPath } from "@t3tools/client-runtime/docs-cloud";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { localDocAppPath } from "@t3tools/shared/docsCloudLocal";
 import type { DocReference, DocsCloudReference } from "@t3tools/shared/toolOutput";
 import { Keyboard, Pressable, View } from "react-native";

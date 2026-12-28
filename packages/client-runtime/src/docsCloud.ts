@@ -1,4 +1,5 @@
-import type { McpServerConfig, McpServerVariable, ServerSettingsPatch } from "@t3tools/contracts";
+import type { McpServerConfig, McpServerVariable } from "@t3tools/contracts/agentTools";
+import type { ServerSettingsPatch } from "@t3tools/contracts/settings";
 import { compactDynamicToolOutput, type DocsCloudReference } from "@t3tools/shared/toolOutput";
 
 /**

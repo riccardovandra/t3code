@@ -1,5 +1,5 @@
 import { docsCloudPath, docsCloudToolEvent } from "@t3tools/client-runtime/docs-cloud";
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 
 /** The full URL for an app path on the configured Docs Cloud, or null when it would leave that origin. */
 export function docsCloudUrl(baseUrl: string, path: string): string | null {

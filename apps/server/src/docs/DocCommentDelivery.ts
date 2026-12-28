@@ -1,15 +1,12 @@
+import { CommandId, MessageId, type ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  CommandId,
   type DocComment,
   type DocCommentCreateInput,
   type DocCommentMutationResult,
   type DocCommentReplyInput,
   DocsError,
-  MessageId,
-  type OrchestrationV2ThreadShell,
-  type ProjectId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/docs";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";

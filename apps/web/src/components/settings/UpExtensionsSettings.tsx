@@ -5,14 +5,13 @@ import {
   docsCloudConfig,
   docsCloudSettingsPatch,
 } from "@t3tools/client-runtime/docs-cloud";
+import { AuthProvidersManageScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthProvidersManageScope,
-  AuthSettingsWriteScope,
-  type EnvironmentId,
   normalizeUpCommsUrl,
   normalizeWebhookPublicBaseUrl,
   WEBHOOK_PUBLIC_BASE_URL_INVALID,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { T, useGT, useMessages } from "gt-react";
 import { type ReactNode, useState } from "react";
 

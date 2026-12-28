@@ -1,4 +1,4 @@
-import type { CommsMessage, CommsSourceKind } from "@t3tools/contracts";
+import type { CommsMessage, CommsSourceKind } from "@t3tools/contracts/comms";
 
 import { plainCommsText } from "./commsText";
 import { splitQuotedMail } from "./mailText";
